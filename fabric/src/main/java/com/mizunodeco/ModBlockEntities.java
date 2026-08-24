@@ -1,0 +1,38 @@
+package com.mizunodeco;
+
+import java.util.function.Supplier;
+
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+
+public final class ModBlockEntities {
+    public static BlockEntityType<FrameBlockEntity> FRAME_TYPE;
+    /** Supplier so the shared logic classes can call {@code ModBlockEntities.FRAME.get()} on both loaders. */
+    public static final Supplier<BlockEntityType<FrameBlockEntity>> FRAME = () -> FRAME_TYPE;
+
+    public static BlockEntityType<StorageBlockEntity> STORAGE_TYPE;
+    public static final Supplier<BlockEntityType<StorageBlockEntity>> STORAGE = () -> STORAGE_TYPE;
+
+    public static BlockEntityType<ClothCoverBlockEntity> CLOTH_COVER_TYPE;
+    public static final Supplier<BlockEntityType<ClothCoverBlockEntity>> CLOTH_COVER = () -> CLOTH_COVER_TYPE;
+
+    public static void init() {
+        FRAME_TYPE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+                ResourceLocation.fromNamespaceAndPath(MizunoDeco.MODID, "frame"),
+                BlockEntityType.Builder.<FrameBlockEntity>of(
+                        FrameBlockEntity::new, ModBlocks.FRAMES.toArray(new Block[0])).build(null));
+        STORAGE_TYPE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+                ResourceLocation.fromNamespaceAndPath(MizunoDeco.MODID, "storage"),
+                BlockEntityType.Builder.<StorageBlockEntity>of(
+                        StorageBlockEntity::new, ModBlocks.STORAGES.toArray(new Block[0])).build(null));
+        CLOTH_COVER_TYPE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+                ResourceLocation.fromNamespaceAndPath(MizunoDeco.MODID, "cloth_cover"),
+                BlockEntityType.Builder.<ClothCoverBlockEntity>of(
+                        ClothCoverBlockEntity::new, ModBlocks.CLOTHS.toArray(new Block[0])).build(null));
+    }
+
+    private ModBlockEntities() {}
+}

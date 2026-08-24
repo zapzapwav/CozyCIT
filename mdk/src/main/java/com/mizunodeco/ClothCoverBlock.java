@@ -1,0 +1,90 @@
+package com.mizunodeco;
+
+import com.mojang.serialization.MapCodec;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+/**
+ * Tablecloth / tablerunner cover: applied with {@link ClothCoverItem} onto a table-like block, it
+ * REPLACES that block in its own cell. The covered block's state is kept in
+ * {@link ClothCoverBlockEntity} — the client renders it back via ClothCoverRenderer while this
+ * block's own static model supplies the drape (y3..16 tablecloth / 0..16 runner). Shapes are
+ * forwarded from the covered state so the cloth "is" the table, and the cell above stays free for
+ * decorations — same mental model as the table-leg trapdoor top. Breaking the cloth restores the
+ * covered block; the cloth item itself drops through the block's normal loot table.
+ */
+public class ClothCoverBlock extends HorizontalDirectionalBlock implements EntityBlock {
+    public static final MapCodec<ClothCoverBlock> CODEC = simpleCodec(ClothCoverBlock::new);
+
+    public ClothCoverBlock(Properties props) {
+        super(props);
+        registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
+    }
+
+    @Override protected MapCodec<? extends HorizontalDirectionalBlock> codec() { return CODEC; }
+
+    @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new ClothCoverBlockEntity(pos, state); }
+
+    /** The stored covered state, or null when the BE is missing/empty (unloaded, mid-placement). */
+    private BlockState covered(BlockGetter level, BlockPos pos) {
+        if (level.getBlockEntity(pos) instanceof ClothCoverBlockEntity be) {
+            BlockState c = be.getCovered();
+            // a stored cloth cover could recurse through the shape calls below — never forward it
+            if (!c.isAir() && !(c.getBlock() instanceof ClothCoverBlock)) return c;
+        }
+        return null;
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+        BlockState c = covered(level, pos);
+        return c != null ? c.getShape(level, pos, ctx) : Shapes.block();
+    }
+
+    @Override
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+        BlockState c = covered(level, pos);
+        return c != null ? c.getCollisionShape(level, pos, ctx) : Shapes.block();
+    }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
+        if (!state.is(newState.getBlock())) {
+            // Restore the covered block whenever the cloth is destroyed to air (player break,
+            // explosion, /setblock air ...). Restoring ONLY into air keeps intentional non-air
+            // replacements untouched and guards against loops: the nested setBlock swaps
+            // air -> covered, so this handler never re-enters for the cloth. The cloth ITEM drop
+            // comes from the block's own loot table (survival break / explosion), exactly like
+            // every other block of the mod — popping it here as well would duplicate it.
+            BlockState c = (!moved && newState.isAir()) ? covered(level, pos) : null;
+            super.onRemove(state, level, pos, newState, moved);   // removes the block entity
+            if (c != null) level.setBlock(pos, c, Block.UPDATE_ALL);
+        } else {
+            super.onRemove(state, level, pos, newState, moved);
+        }
+    }
+
+    @Override
+    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+        return new ItemStack(this);   // pick-block gives the cloth item, never the covered block
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(FACING);
+    }
+}

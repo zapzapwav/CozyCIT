@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"mizunodeco:block/lingering_potion_0"},"facing=east":{"model":"mizunodeco:block/lingering_potion_0","y":90},"facing=south":{"model":"mizunodeco:block/lingering_potion_0","y":180},"facing=west":{"model":"mizunodeco:block/lingering_potion_0","y":270}}}

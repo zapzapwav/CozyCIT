@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"mizunodeco:black_carpet_0a"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

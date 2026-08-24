@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"mizunodeco:maeflowers_glass_bottle_empty_cabinet_jungle"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"mizunodeco:block/cartography_table_0a"},"facing=east":{"model":"mizunodeco:block/cartography_table_0a","y":90},"facing=south":{"model":"mizunodeco:block/cartography_table_0a","y":180},"facing=west":{"model":"mizunodeco:block/cartography_table_0a","y":270}}}

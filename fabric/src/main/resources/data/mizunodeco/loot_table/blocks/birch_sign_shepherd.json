@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"mizunodeco:birch_sign_shepherd"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

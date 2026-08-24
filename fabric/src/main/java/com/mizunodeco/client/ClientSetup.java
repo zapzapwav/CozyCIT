@@ -1,0 +1,25 @@
+package com.mizunodeco.client;
+
+import com.mizunodeco.ModBlockEntities;
+import com.mizunodeco.ModBlocks;
+import com.mizunodeco.ModEntities;
+
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
+import net.minecraft.world.level.block.Block;
+
+/** Client entrypoint: renderers + per-block render layers (Fabric doesn't read model render_type). */
+public final class ClientSetup implements ClientModInitializer {
+    @Override
+    public void onInitializeClient() {
+        EntityRendererRegistry.register(ModEntities.SEAT.get(), SeatRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.FRAME.get(), FrameRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.CLOTH_COVER.get(), ClothCoverRenderer::new);
+        for (Block b : ModBlocks.ALL) BlockRenderLayerMap.INSTANCE.putBlock(b, RenderType.cutout());
+        for (Block b : ModBlocks.TRANSLUCENT) BlockRenderLayerMap.INSTANCE.putBlock(b, RenderType.translucent());
+        CreativeTabGui.init();   // single merged tab + left sub-category buttons
+    }
+}

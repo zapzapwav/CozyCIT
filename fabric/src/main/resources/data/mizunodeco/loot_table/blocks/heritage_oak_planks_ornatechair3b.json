@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"mizunodeco:heritage_oak_planks_ornatechair3b"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

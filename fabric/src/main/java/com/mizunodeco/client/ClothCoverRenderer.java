@@ -1,0 +1,27 @@
+package com.mizunodeco.client;
+
+import com.mizunodeco.ClothCoverBlockEntity;
+import com.mojang.blaze3d.vertex.PoseStack;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.world.level.block.state.BlockState;
+
+/**
+ * Renders the table-like block a cloth cover replaced, using its normal baked model, while the
+ * cloth block's own static model supplies the drape on top of it.
+ */
+public class ClothCoverRenderer implements BlockEntityRenderer<ClothCoverBlockEntity> {
+    public ClothCoverRenderer(BlockEntityRendererProvider.Context ctx) {}
+
+    @Override
+    public void render(ClothCoverBlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buffer,
+                       int packedLight, int packedOverlay) {
+        BlockState covered = be.getCovered();
+        if (covered.isAir() || be.getLevel() == null) return;
+        Minecraft.getInstance().getBlockRenderer()
+                .renderSingleBlock(covered, pose, buffer, packedLight, packedOverlay);
+    }
+}

@@ -1,0 +1,70 @@
+package com.mizunodeco;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+/**
+ * Connecting table: tables of the same kind placed next to each other merge into one continuous
+ * surface. The four boolean properties record which horizontal neighbours are tables; the multipart
+ * model uses them to draw legs only at outer corners (where both adjacent sides are open), so a grid
+ * of these tables becomes one big tabletop with legs only around the perimeter (Redecorate-style).
+ */
+public class TableBlock extends Block {
+    public static final BooleanProperty NORTH = BlockStateProperties.NORTH;
+    public static final BooleanProperty EAST = BlockStateProperties.EAST;
+    public static final BooleanProperty SOUTH = BlockStateProperties.SOUTH;
+    public static final BooleanProperty WEST = BlockStateProperties.WEST;
+
+    private static final VoxelShape SHAPE = Shapes.box(0.0, 0.8125, 0.0, 1.0, 1.0, 1.0);
+
+    public TableBlock(Properties props) {
+        super(props);
+        registerDefaultState(this.stateDefinition.any()
+                .setValue(NORTH, false).setValue(EAST, false)
+                .setValue(SOUTH, false).setValue(WEST, false));
+    }
+
+    private boolean conn(BlockGetter level, BlockPos pos, Direction d) {
+        return level.getBlockState(pos.relative(d)).getBlock() == this;
+    }
+
+    private BlockState calc(BlockState state, BlockGetter level, BlockPos pos) {
+        return state.setValue(NORTH, conn(level, pos, Direction.NORTH))
+                    .setValue(EAST, conn(level, pos, Direction.EAST))
+                    .setValue(SOUTH, conn(level, pos, Direction.SOUTH))
+                    .setValue(WEST, conn(level, pos, Direction.WEST));
+    }
+
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+        return calc(this.defaultBlockState(), ctx.getLevel(), ctx.getClickedPos());
+    }
+
+    @Override
+    protected BlockState updateShape(BlockState state, Direction dir, BlockState neighbor,
+                                     LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+        if (dir.getAxis().isHorizontal()) return calc(state, level, pos);
+        return super.updateShape(state, dir, neighbor, level, pos, neighborPos);
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+        return SHAPE;
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(NORTH, EAST, SOUTH, WEST);
+    }
+}

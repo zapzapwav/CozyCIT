@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"mizunodeco:hanana_leather_boots_2_shoes"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

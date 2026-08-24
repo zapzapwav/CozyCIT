@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"mizunodeco:maeflowers_iron_bars_tp_roll_holder_2"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

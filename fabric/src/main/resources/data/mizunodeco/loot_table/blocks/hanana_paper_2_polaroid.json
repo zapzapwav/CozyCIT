@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"mizunodeco:hanana_paper_2_polaroid"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

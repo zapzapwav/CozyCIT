@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"mizunodeco:maeflowers_cauldron_bathtub"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

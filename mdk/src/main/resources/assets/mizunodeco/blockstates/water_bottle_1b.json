@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"mizunodeco:block/water_bottle_1b"},"facing=east":{"model":"mizunodeco:block/water_bottle_1b","y":90},"facing=south":{"model":"mizunodeco:block/water_bottle_1b","y":180},"facing=west":{"model":"mizunodeco:block/water_bottle_1b","y":270}}}

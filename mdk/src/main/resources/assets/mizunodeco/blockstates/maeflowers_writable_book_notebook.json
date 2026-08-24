@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"mizunodeco:block/maeflowers_writable_book_notebook"},"facing=east":{"model":"mizunodeco:block/maeflowers_writable_book_notebook","y":90},"facing=south":{"model":"mizunodeco:block/maeflowers_writable_book_notebook","y":180},"facing=west":{"model":"mizunodeco:block/maeflowers_writable_book_notebook","y":270}}}

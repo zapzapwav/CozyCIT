@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "mizunodeco",
+  "version": "${version}",
+  "name": "Cozy CIT: Furniture Comes Alive",
+  "description": "Turn CIT furniture packs (Mizuno's 16 Craft, Hananacraft & more) into real, usable blocks - storage, lights, water, smart placement. No OptiFine.",
+  "authors": [
+    "Titan"
+  ],
+  "license": "CC BY-NC-SA 4.0 (models by Mizuno)",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.mizunodeco.MizunoDeco"
+    ],
+    "client": [
+      "com.mizunodeco.client.ClientSetup"
+    ]
+  },
+  "mixins": [
+    "mizunodeco.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.14.0",
+    "minecraft": ">=1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

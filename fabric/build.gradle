@@ -1,0 +1,37 @@
+plugins {
+    id 'fabric-loom' version '1.8.9'
+    id 'java'
+}
+version = project.mod_version
+group = 'com.mizunodeco'
+base { archivesName = 'mizunodeco-fabric' }
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+processResources {
+    inputs.property "version", project.version
+    filesMatching("fabric.mod.json") { expand "version": project.version }
+    // Runtime-converter build: pack-derived assets (models/textures) are generated at runtime
+    // from the player's own installed CIT pack — nothing of Mizuno's ships in the jar.
+    exclude 'assets/mizunodeco/models/**'
+    exclude 'assets/mizunodeco/textures/**'
+}
+
+loom {
+    runs {
+        client {
+            // dev aid: dump the runtime-converted assets to run/mizunodeco_dump for diffing
+            vmArg "-Dmizunodeco.dump=true"
+        }
+    }
+}

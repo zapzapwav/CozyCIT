@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"mizunodeco:block/barrel_0b"},"facing=east":{"model":"mizunodeco:block/barrel_0b","y":90},"facing=south":{"model":"mizunodeco:block/barrel_0b","y":180},"facing=west":{"model":"mizunodeco:block/barrel_0b","y":270}}}

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"mizunodeco:block/book_9"},"facing=east":{"model":"mizunodeco:block/book_9","y":90},"facing=south":{"model":"mizunodeco:block/book_9","y":180},"facing=west":{"model":"mizunodeco:block/book_9","y":270}}}
