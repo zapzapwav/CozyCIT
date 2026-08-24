@@ -4,7 +4,7 @@ plugins {
 }
 version = project.mod_version
 group = 'com.mizunodeco'
-base { archivesName = 'mizunodeco-fabric' }
+base { archivesName = "CozyCIT-fabric-${project.minecraft_version}" }
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"

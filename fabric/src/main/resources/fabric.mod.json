@@ -7,7 +7,7 @@
   "authors": [
     "Titan"
   ],
-  "license": "CC BY-NC-SA 4.0 (models by Mizuno)",
+  "license": "Source-available, free for non-commercial use",
   "environment": "*",
   "entrypoints": {
     "main": [
