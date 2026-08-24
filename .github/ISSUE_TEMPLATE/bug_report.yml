@@ -1,0 +1,75 @@
+name: 🐛 Bug report
+description: Crash, wrong behavior, missing furniture / 크래시, 오작동, 가구 미표시
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report! **The log file is the single most important part** — bugs without logs usually can't be diagnosed.
+        신고 감사합니다! **로그 파일 첨부가 가장 중요합니다** — 로그 없는 신고는 대부분 진단이 불가능합니다.
+  - type: dropdown
+    id: loader
+    attributes:
+      label: Mod loader
+      options:
+        - NeoForge
+        - Fabric
+    validations:
+      required: true
+  - type: input
+    id: mod-version
+    attributes:
+      label: Mod version
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: mc-version
+    attributes:
+      label: Minecraft version
+      value: "1.21.1"
+    validations:
+      required: true
+  - type: checkboxes
+    id: packs
+    attributes:
+      label: Packs in your resourcepacks folder
+      description: Which supported packs are installed? / resourcepacks 폴더에 있는 지원 팩
+      options:
+        - label: Mizuno's 16 Craft — CIT pack
+        - label: Mizuno's 16 Craft — regular resource pack
+        - label: Hananacraft
+        - label: Heritage CIT
+        - label: Moondrop CIT
+        - label: maeflowers' CIT Pack
+        - label: None of the above
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead? / 무엇을 기대했고, 실제로는 어떻게 됐나요?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+  - type: textarea
+    id: logs
+    attributes:
+      label: latest.log (attach the file)
+      description: |
+        Drag & drop `.minecraft/logs/latest.log` into this box. For crashes, also attach the newest file from `crash-reports/`.
+        `.minecraft/logs/latest.log` 파일을 이 칸에 드래그해서 첨부하세요. 크래시라면 `crash-reports/`의 최신 파일도 함께요.
+    validations:
+      required: true
+  - type: textarea
+    id: other-mods
+    attributes:
+      label: Other mods / modpack (optional)
+      description: Modpack name, or other installed mods if you suspect a conflict

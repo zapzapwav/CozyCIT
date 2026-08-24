@@ -1,0 +1,28 @@
+name: 📦 Pack support request
+description: Suggest a CIT furniture pack for support / 지원했으면 하는 CIT 가구 팩 제안
+title: "[Pack] "
+labels: ["pack-request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Each pack is analysed and tuned by hand, so support takes time. Packs are never redistributed — the mod converts the copy each player downloads — and support is removed at the pack author's request.
+        팩 지원은 하나하나 수작업 분석·튜닝을 거치므로 시간이 걸립니다. 팩은 재배포되지 않으며(각자 받은 사본을 변환), 원작자가 원치 않으면 지원을 제거합니다.
+  - type: input
+    id: pack-name
+    attributes:
+      label: Pack name
+    validations:
+      required: true
+  - type: input
+    id: official-link
+    attributes:
+      label: Official download page
+      description: The author's own page (Planet Minecraft, personal site, etc.) — not a re-upload
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What furniture does it add?
+      description: Rough scope — kitchens, seating, storage...? / 어떤 가구들이 들어있나요?

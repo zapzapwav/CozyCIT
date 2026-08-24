@@ -1,0 +1,22 @@
+name: ✨ Feature request
+description: New interactions, quality-of-life ideas / 새 상호작용, 개선 아이디어
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What should be added or changed? / 무엇이 추가·변경되면 좋을까요?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it helps
+      description: When would you use this? / 어떤 상황에서 유용한가요?
+  - type: input
+    id: blocks
+    attributes:
+      label: Related furniture (optional)
+      placeholder: "e.g. Oak Planks Drawer, Iron Block Fridge"
