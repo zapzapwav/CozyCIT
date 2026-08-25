@@ -21,5 +21,6 @@ public final class ClientSetup implements ClientModInitializer {
         for (Block b : ModBlocks.ALL) BlockRenderLayerMap.INSTANCE.putBlock(b, RenderType.cutout());
         for (Block b : ModBlocks.TRANSLUCENT) BlockRenderLayerMap.INSTANCE.putBlock(b, RenderType.translucent());
         CreativeTabGui.init();   // single merged tab + left sub-category buttons
+        NoPackNotice.init();     // chat notice when no supported pack is installed
     }
 }

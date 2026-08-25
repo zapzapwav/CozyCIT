@@ -1962,5 +1962,7 @@
   "itemGroup.mizunodeco.hanana": "Hananacraft Deco",
   "itemGroup.mizunodeco.moondrop": "Moondrop Deco",
   "itemGroup.mizunodeco.heritage": "Heritage Deco",
-  "itemGroup.mizunodeco.maeflowers": "Maeflowers Deco"
+  "itemGroup.mizunodeco.maeflowers": "Maeflowers Deco",
+  "mizunodeco.nopacks.title": "[Cozy CIT] No supported furniture pack found.",
+  "mizunodeco.nopacks.hint": "Put a supported CIT pack (Mizuno's 16 Craft and its CIT pack) into your resourcepacks folder, then restart the game. You don't need to enable it in the pack menu."
 }

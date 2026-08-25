@@ -1962,5 +1962,7 @@
   "itemGroup.mizunodeco.hanana": "Hananacraft Deco",
   "itemGroup.mizunodeco.moondrop": "Moondrop Deco",
   "itemGroup.mizunodeco.heritage": "Heritage Deco",
-  "itemGroup.mizunodeco.maeflowers": "Maeflowers Deco"
+  "itemGroup.mizunodeco.maeflowers": "Maeflowers Deco",
+  "mizunodeco.nopacks.title": "[Cozy CIT] 지원되는 가구 팩을 찾지 못했습니다.",
+  "mizunodeco.nopacks.hint": "지원 CIT 팩(미즈노 16 크래프트와 CIT 팩)을 resourcepacks 폴더에 넣고 게임을 다시 시작해 주세요. 팩 메뉴에서 활성화할 필요는 없습니다."
 }
