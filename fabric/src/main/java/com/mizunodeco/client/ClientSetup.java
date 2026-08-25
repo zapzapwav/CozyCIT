@@ -18,6 +18,7 @@ public final class ClientSetup implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.SEAT.get(), SeatRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.FRAME.get(), FrameRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.CLOTH_COVER.get(), ClothCoverRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.SHELF.get(), ShelfRenderer::new);
         for (Block b : ModBlocks.ALL) BlockRenderLayerMap.INSTANCE.putBlock(b, RenderType.cutout());
         for (Block b : ModBlocks.TRANSLUCENT) BlockRenderLayerMap.INSTANCE.putBlock(b, RenderType.translucent());
         CreativeTabGui.init();   // single merged tab + left sub-category buttons

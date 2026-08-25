@@ -41,6 +41,15 @@ public class DecoBlock extends HorizontalDirectionalBlock {
     private final boolean sit;
     protected final EnumMap<Direction, VoxelShape> shapes = new EnumMap<>(Direction.class);
 
+    /**
+     * FACING value that makes this block's visual front point toward {@code front}. FLIP-mode
+     * blocks store their front direction in FACING; every other mode stores the opposite (their
+     * blockstate y-rotations compensate). Used by shelf displays to face guests outward.
+     */
+    public Direction facingForFront(Direction front) {
+        return mode == FLIP ? front : front.getOpposite();
+    }
+
     public DecoBlock(Properties props, VoxelShape northShape, boolean solid, int mode, boolean sit) {
         super(props);
         this.solid = solid;

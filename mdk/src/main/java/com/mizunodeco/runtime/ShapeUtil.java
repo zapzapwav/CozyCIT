@@ -50,6 +50,31 @@ public final class ShapeUtil {
         return out;
     }
 
+    /**
+     * Element boxes WITHOUT the cell clamp — for the shelf-top filler shape, which needs the
+     * model's true y 16..31 extent (the tall shelves overflow their cell on purpose).
+     */
+    public static List<float[]> elemBoxesRaw(JsonArray elements) {
+        List<float[]> out = new ArrayList<>();
+        if (elements == null) return out;
+        for (JsonElement je : elements) {
+            if (!je.isJsonObject()) continue;
+            JsonObject e = je.getAsJsonObject();
+            JsonArray fr = e.has("from") && e.get("from").isJsonArray() ? e.getAsJsonArray("from") : null;
+            JsonArray to = e.has("to") && e.get("to").isJsonArray() ? e.getAsJsonArray("to") : null;
+            if (fr == null || to == null || fr.size() < 3 || to.size() < 3) continue;
+            float x0 = Math.min(fr.get(0).getAsFloat(), to.get(0).getAsFloat());
+            float x1 = Math.max(fr.get(0).getAsFloat(), to.get(0).getAsFloat());
+            float y0 = Math.min(fr.get(1).getAsFloat(), to.get(1).getAsFloat());
+            float y1 = Math.max(fr.get(1).getAsFloat(), to.get(1).getAsFloat());
+            float z0 = Math.min(fr.get(2).getAsFloat(), to.get(2).getAsFloat());
+            float z1 = Math.max(fr.get(2).getAsFloat(), to.get(2).getAsFloat());
+            if (x1 - x0 < 0.05f || y1 - y0 < 0.05f || z1 - z0 < 0.05f) continue;
+            out.add(new float[]{x0, y0, z0, x1, y1, z1});
+        }
+        return out;
+    }
+
     /** Boxes (0..16 model space) -> VoxelShape union; null/empty -> full cube. */
     public static VoxelShape union(List<float[]> boxes) {
         if (boxes == null || boxes.isEmpty()) return Shapes.block();

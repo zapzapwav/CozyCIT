@@ -19,6 +19,9 @@ public final class ModBlockEntities {
     public static BlockEntityType<ClothCoverBlockEntity> CLOTH_COVER_TYPE;
     public static final Supplier<BlockEntityType<ClothCoverBlockEntity>> CLOTH_COVER = () -> CLOTH_COVER_TYPE;
 
+    public static BlockEntityType<ShelfBlockEntity> SHELF_TYPE;
+    public static final Supplier<BlockEntityType<ShelfBlockEntity>> SHELF = () -> SHELF_TYPE;
+
     public static void init() {
         FRAME_TYPE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
                 ResourceLocation.fromNamespaceAndPath(MizunoDeco.MODID, "frame"),
@@ -32,6 +35,10 @@ public final class ModBlockEntities {
                 ResourceLocation.fromNamespaceAndPath(MizunoDeco.MODID, "cloth_cover"),
                 BlockEntityType.Builder.<ClothCoverBlockEntity>of(
                         ClothCoverBlockEntity::new, ModBlocks.CLOTHS.toArray(new Block[0])).build(null));
+        SHELF_TYPE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+                ResourceLocation.fromNamespaceAndPath(MizunoDeco.MODID, "shelf"),
+                BlockEntityType.Builder.<ShelfBlockEntity>of(
+                        ShelfBlockEntity::new, ModBlocks.SHELVES.toArray(new Block[0])).build(null));
     }
 
     private ModBlockEntities() {}

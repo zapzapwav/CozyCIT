@@ -22,6 +22,12 @@ public final class ModBlockEntities {
                     ModBlocks.STORAGES.stream().map(b -> (Block) b.get()).toArray(Block[]::new)
             ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ShelfBlockEntity>> SHELF =
+            BLOCK_ENTITIES.register("shelf", () -> BlockEntityType.Builder.<ShelfBlockEntity>of(
+                    ShelfBlockEntity::new,
+                    ModBlocks.SHELVES.stream().map(b -> (Block) b.get()).toArray(Block[]::new)
+            ).build(null));
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ClothCoverBlockEntity>> CLOTH_COVER =
             BLOCK_ENTITIES.register("cloth_cover", () -> BlockEntityType.Builder.<ClothCoverBlockEntity>of(
                     ClothCoverBlockEntity::new,

@@ -67,6 +67,7 @@ public final class ItemModels {
         }
         // invisible full-cube collision helper for multi-cell furniture (ours, trivial)
         r.files.put("models/block/wide_filler.json", "{}".getBytes(StandardCharsets.UTF_8));
+        r.files.put("models/block/shelf_top.json", "{}".getBytes(StandardCharsets.UTF_8));
         Log.info("item models generated: " + n);
     }
 

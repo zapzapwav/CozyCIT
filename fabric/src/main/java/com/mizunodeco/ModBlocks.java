@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mizunodeco.runtime.ItemModels;
 import com.mizunodeco.runtime.Log;
@@ -42,6 +43,7 @@ public final class ModBlocks {
     public static final List<Block> FRAMES = new ArrayList<>();
     public static final List<Block> STORAGES = new ArrayList<>();
     public static final List<Block> CLOTHS = new ArrayList<>();
+    public static final List<Block> SHELVES = new ArrayList<>();
     // Per-pack block lists and display names. Re-sized from the manifest's pack list at the top of
     // initRuntime (manifest v2 is multi-pack). Reassignment is safe because initRuntime runs during
     // onInitialize (ModInitializer), BEFORE ClientSetup/CreativeTabGui (ClientModInitializer) whose
@@ -53,6 +55,8 @@ public final class ModBlocks {
     public static final Map<String,Map<Integer,VoxelShape[]>> WIDE_SHAPES = new HashMap<>();
     public static Block WIDE_FILLER_BLOCK;
     public static final Supplier<Block> WIDE_FILLER = () -> WIDE_FILLER_BLOCK;
+    public static Block SHELF_TOP_BLOCK;
+    public static final Supplier<Block> SHELF_TOP = () -> SHELF_TOP_BLOCK;
     // Towel block ids for TowelRackBlock, in the manifest's recorded order (the generated
     // ModBlocks baked MAE_TOWEL_BIDS here, generate_all.py:1664). Filled by initRuntime from
     // mf.towels().bids; index i corresponds to the rack's "<rack>_t<i>" model / towel=i+1 state.
@@ -88,6 +92,7 @@ public final class ModBlocks {
     private static void regMulti(String name, int segments, int pack){ place(name, new MultiDecoBlock(wood(0), segments), pack); }
     private static void regFrame(String name, int pack){ FRAMES.add(place(name, new FrameBlock(wood(0)), pack)); }
     private static void regStorage(String name, float[][] boxes, boolean solid, int mode, int pack, boolean sit){ STORAGES.add(place(name, new StorageBlock(wood(0), unionShape(boxes), solid, mode, sit), pack)); }
+    private static void regShelf(String name, float[][] boxes, float[][] slots, float[][] topBoxes, boolean solid, int mode, int pack, boolean sit){ SHELVES.add(place(name, new ShelfBlock(wood(0), unionShape(boxes), slots, topBoxes, solid, mode, sit), pack)); }
     private static void regWater(String name, float[][] boxes, boolean solid, int mode, int pack, boolean sit){ TRANSLUCENT.add(place(name, new WaterBasinBlock(BlockBehaviour.Properties.of().mapColor(MapColor.NONE).strength(1.2F).sound(SoundType.STONE).noOcclusion(), unionShape(boxes), solid, mode, sit), pack)); }
     private static void regLamp(String name, float[][] floorB, float[][] wallB, int light, int pack){ final int lv=light; place(name, new LampBlock(BlockBehaviour.Properties.of().mapColor(MapColor.NONE).strength(0.6F).sound(SoundType.LANTERN).noOcclusion().lightLevel(s -> s.getValue(LampBlock.LIT) ? lv : 0), unionShape(floorB), unionShape(wallB)), pack); }
     private static void regPot(String name, float[][] floorB, float[][] wallB, float[][] ceilB, boolean hasFloor, boolean hasCeiling, boolean wallOpposite, int light, int pack){
@@ -160,6 +165,35 @@ public final class ModBlocks {
         return bx != null ? bx : new float[0][];   // empty -> Shapes.block()
     }
 
+    /** Parses [[x0,y0,z0,x1,y1,z1],...] from the manifest (shelf slot boxes, model px). */
+    private static float[][] jsonBoxes(JsonArray arr){
+        if (arr == null) return new float[0][];
+        float[][] out = new float[arr.size()][];
+        for (int i = 0; i < arr.size(); i++) {
+            JsonArray b = arr.get(i).getAsJsonArray();
+            out[i] = new float[]{ b.get(0).getAsFloat(), b.get(1).getAsFloat(), b.get(2).getAsFloat(),
+                                  b.get(3).getAsFloat(), b.get(4).getAsFloat(), b.get(5).getAsFloat() };
+        }
+        return out;
+    }
+
+    /** The y>=16 part of a tall model, shifted into the cell above (x/z clamped) — the shelf-top shape. */
+    private static float[][] topBoxes(ModelPipeline.Result models, String name){
+        JsonObject m = models.models.get(name);
+        if (m == null) return new float[0][];
+        List<float[]> raw = ShapeUtil.elemBoxesRaw(m.getAsJsonArray("elements"));
+        List<float[]> out = new ArrayList<>();
+        for (float[] b : raw) {
+            float y0 = Math.max(b[1], 16f), y1 = Math.min(b[4], 32f);
+            if (y1 - y0 < 0.05f) continue;
+            float x0 = Math.max(b[0], 0f), x1 = Math.min(b[3], 16f);
+            float z0 = Math.max(b[2], 0f), z1 = Math.min(b[5], 16f);
+            if (x1 - x0 < 0.05f || z1 - z0 < 0.05f) continue;
+            out.add(new float[]{ x0, y0 - 16f, z0, x1, y1 - 16f, z1 });
+        }
+        return out.toArray(new float[0][]);
+    }
+
     private static boolean cfgBool(JsonObject o, String key){
         return o != null && o.has(key) && o.get(key).getAsBoolean();
     }
@@ -206,6 +240,8 @@ public final class ModBlocks {
 
         WIDE_FILLER_BLOCK = new WideFillerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.NONE).strength(1.2F).sound(SoundType.WOOD).noOcclusion().noLootTable());
         Registry.register(BuiltInRegistries.BLOCK, id("wide_filler"), WIDE_FILLER_BLOCK);
+        SHELF_TOP_BLOCK = new ShelfTopBlock(BlockBehaviour.Properties.of().mapColor(MapColor.NONE).strength(1.2F).sound(SoundType.WOOD).noOcclusion().noLootTable());
+        Registry.register(BuiltInRegistries.BLOCK, id("shelf_top"), SHELF_TOP_BLOCK);
         regSignItems();
         java.util.Map<Integer, Integer> skippedPerPack = new java.util.HashMap<>();
 
@@ -281,11 +317,29 @@ public final class ModBlocks {
 
             int before = ALL.size();
             switch (b.kind) {
-                case "deco" -> reg(b.id, bx, b.solid, b.mode, b.light, pk, b.sit);
+                // wallshelf: same display-slot system as floorshelf (identical geometry)
+                case "deco" -> {
+                    if (mf.shelfSlots() != null && mf.shelfSlots().has(b.id)) {
+                        regShelf(b.id, bx, jsonBoxes(mf.shelfSlots().getAsJsonArray(b.id)),
+                                 topBoxes(models, b.id), b.solid, b.mode, pk, b.sit);
+                    } else {
+                        reg(b.id, bx, b.solid, b.mode, b.light, pk, b.sit);
+                    }
+                }
                 // TP roll holder with derived side-mount models (_left/_right): the generic
                 // models[b.id] check above gates availability; side variants are pipeline-derived
                 case "sideholder" -> regSideHolder(b.id, bx, b.solid, b.mode, b.light, pk, b.sit);
-                case "storage" -> regStorage(b.id, bx, b.solid, b.mode, pk, b.sit);
+                // floorshelf: a storage whose compartments also display guest blocks. Slot boxes
+                // come from the manifest; the filler shape above from the model's raw y16+ boxes.
+                case "storage" -> {
+                    if (mf.shelfSlots() != null && mf.shelfSlots().has(b.id)) {
+                        float[][] slots = jsonBoxes(mf.shelfSlots().getAsJsonArray(b.id));
+                        float[][] top = topBoxes(models, b.id);
+                        regShelf(b.id, bx, slots, top, b.solid, b.mode, pk, b.sit);
+                    } else {
+                        regStorage(b.id, bx, b.solid, b.mode, pk, b.sit);
+                    }
+                }
                 case "mirrorstorage" -> regStorageM(b.id, bx, b.solid, b.mode, pk, b.sit);
                 // stacked half-drawer: the lower drawer's shape comes from the paired lower
                 // model (mf.stackPairs), falling back to the upper boxes when it is absent
