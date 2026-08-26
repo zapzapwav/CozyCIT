@@ -71,6 +71,7 @@ public final class Manifest {
     public JsonObject itemRenames()     { return raw.getAsJsonObject("itemRenames"); }
     public JsonObject stackPairs()      { return raw.getAsJsonObject("stackPairs"); }
     public JsonObject shelfSlots()      { return raw.getAsJsonObject("shelfSlots"); }
+    public JsonArray fruitWallSynth()   { return raw.getAsJsonArray("fruitWallSynth"); }
     public JsonArray tpSideIds()        { return raw.getAsJsonArray("tpSideIds"); }
 
     public final Set<String> lampBases = new HashSet<>();

@@ -23,5 +23,17 @@ public final class ClientSetup implements ClientModInitializer {
         for (Block b : ModBlocks.TRANSLUCENT) BlockRenderLayerMap.INSTANCE.putBlock(b, RenderType.translucent());
         CreativeTabGui.init();   // single merged tab + left sub-category buttons
         NoPackNotice.init();     // chat notice when no supported pack is installed
+
+        // wraps every block model of ours so FINE-rotated states render at 22.5° steps
+        net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin.register(ctx ->
+                ctx.modifyModelAfterBake().register((model, c) -> {
+                    var top = c.topLevelId();
+                    if (model != null && top != null
+                            && top.id().getNamespace().equals(com.mizunodeco.MizunoDeco.MODID)
+                            && !"inventory".equals(top.variant())) {
+                        return new FineRotatedModel(model);
+                    }
+                    return model;
+                }));
     }
 }

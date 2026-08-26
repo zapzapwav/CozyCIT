@@ -34,6 +34,8 @@ public class WaterBasinBlock extends DecoBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        InteractionResult rot = trySneakRotate(state, level, pos, player);
+        if (rot != null) return rot;
         int lvl = state.getValue(LEVEL);
         if (lvl < MAX) {                                   // empty hand: pour in one more level of water
             if (!level.isClientSide) {
@@ -74,6 +76,7 @@ public class WaterBasinBlock extends DecoBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, LEVEL);
+        super.createBlockStateDefinition(builder);   // FACING + FINE
+        builder.add(LEVEL);
     }
 }

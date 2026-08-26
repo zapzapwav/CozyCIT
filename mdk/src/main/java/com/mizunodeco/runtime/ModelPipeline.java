@@ -124,6 +124,7 @@ public final class ModelPipeline {
         p.signOverlay("oak_sign_0", "oak_sign_overlay_bracket", -4.35);
         p.signOverlay("oak_sign_1", "oak_sign_overlay_frame", -4.35);
         p.tabletopModels();
+        p.fruitWallModels();
         p.lampMountModels();
         p.connectingTables();
         p.tpSideModels();
@@ -1091,6 +1092,49 @@ public final class ModelPipeline {
     }
 
     /**
+     * Fruit vines (manifest fruitWallSynth) have no pack-authored wall model: synthesize the
+     * face=wall form by standing the flat floor model upright (rotateX90Up puts the old floor
+     * face flush at z=16, the wall plane), then flushing any residual gap.
+     */
+    private void fruitWallModels() {
+        JsonArray ids = mf.fruitWallSynth();
+        if (ids == null) return;
+        for (JsonElement idEl : ids) {
+            String id = idEl.getAsString();
+            JsonObject base = out.models.get(id);
+            if (base == null || !base.has("elements")) continue;
+            JsonObject wall = base.deepCopy();
+            JsonArray els = wall.getAsJsonArray("elements");
+            // BACKWARD 90° (top tips toward the wall), then flushed to z=0 — the wall plane of
+            // pot wall models (apple_0_wall spans z0..7), stem at the wall, cluster facing out
+            ModelOps.rotateX90(els);
+            double minZ = Double.POSITIVE_INFINITY;
+            for (JsonElement je : els) minZ = Math.min(minZ, je.getAsJsonObject().getAsJsonArray("from").get(2).getAsDouble());
+            double dz = -minZ;
+            if (Math.abs(dz) > 0.001) {
+                for (JsonElement je : els) {
+                    JsonObject e = je.getAsJsonObject();
+                    for (String kk : new String[]{"from", "to"}) {
+                        JsonArray a = e.getAsJsonArray(kk);
+                        double z = a.get(2).getAsDouble() + dz;
+                        JsonArray na = new JsonArray();
+                        na.add(a.get(0)); na.add(a.get(1)); na.add(Math.round(z * 10000.0) / 10000.0);
+                        e.add(kk, na);
+                    }
+                    if (e.has("rotation") && e.getAsJsonObject("rotation").has("origin")) {
+                        JsonArray o = e.getAsJsonObject("rotation").getAsJsonArray("origin");
+                        JsonArray no = new JsonArray();
+                        no.add(o.get(0)); no.add(o.get(1));
+                        no.add(Math.round((o.get(2).getAsDouble() + dz) * 10000.0) / 10000.0);
+                        e.getAsJsonObject("rotation").add("origin", no);
+                    }
+                }
+            }
+            out.models.put(id + "_wall", wall);
+        }
+    }
+
+    /**
      * port of generate_all.py:1488-1531 — lamp wall-mount models: optional -90° Y body rotation
      * with recenter translation, then a gap-filling box painted with the lamp's own stand texture.
      * Output "<base>_wallm".
@@ -1174,6 +1218,26 @@ public final class ModelPipeline {
                     if (o != null) {
                         sd(o, 0, round4(gd(o, 0) + dx));
                         sd(o, 2, round4(gd(o, 2) + dz));
+                    }
+                }
+            }
+            // optional "pull": drag the whole body flush against the wall plane (z -> 0) so the
+            // fix box meets the body with no visible seam (hanging lanterns float ~1-2px off)
+            if (fx.has("pull") && fx.get("pull").getAsBoolean()) {
+                double minZ = Double.POSITIVE_INFINITY;
+                for (JsonElement je : els) {
+                    JsonObject e = je.getAsJsonObject();
+                    minZ = Math.min(minZ, gd(e.getAsJsonArray("from"), 2));
+                }
+                if (minZ != 0 && minZ != Double.POSITIVE_INFINITY) {
+                    for (JsonElement je : els) {
+                        JsonObject e = je.getAsJsonObject();
+                        for (String kk : new String[]{"from", "to"}) {
+                            JsonArray p = e.getAsJsonArray(kk);
+                            sd(p, 2, round4(gd(p, 2) - minZ));
+                        }
+                        JsonArray o = rotOrigin(e);
+                        if (o != null) sd(o, 2, round4(gd(o, 2) - minZ));
                     }
                 }
             }

@@ -85,6 +85,22 @@ public class ClothCoverBlock extends HorizontalDirectionalBlock implements Entit
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, DecoBlock.FINE);
+    }
+
+    @Override
+    protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, net.minecraft.world.level.Level level,
+            BlockPos pos, net.minecraft.world.entity.player.Player player, net.minecraft.world.phys.BlockHitResult hit) {
+        net.minecraft.world.InteractionResult rot = DecoBlock.sneakRotate(state, level, pos, player);
+        if (rot != null) {
+            // turn the covered table with the cloth so drape and table stay aligned (the block
+            // survives the state swap, so the block entity and its covered state are kept)
+            if (!level.isClientSide && level.getBlockEntity(pos) instanceof ClothCoverBlockEntity be) {
+                BlockState covered = be.getCovered();
+                if (covered.hasProperty(DecoBlock.FINE)) be.setCovered(DecoBlock.advanceFine(covered));
+            }
+            return rot;
+        }
+        return super.useWithoutItem(state, level, pos, player, hit);
     }
 }

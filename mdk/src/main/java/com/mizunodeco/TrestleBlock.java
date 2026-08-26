@@ -56,6 +56,12 @@ public class TrestleBlock extends TableLegBlock {
         return super.updateShape(state, dir, neighbor, level, pos, neighborPos);
     }
 
+    /** Free-standing trestles fine-rotate; ones joined into a long table keep the grid. */
+    @Override
+    protected boolean canFineRotate(BlockState state) {
+        return !state.getValue(LEFT) && !state.getValue(RIGHT);
+    }
+
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);

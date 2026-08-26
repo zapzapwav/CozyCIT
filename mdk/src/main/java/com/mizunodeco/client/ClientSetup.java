@@ -12,6 +12,14 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 /** Client-only: registers the seat entity renderer and the item-frame block-entity renderer. */
 @EventBusSubscriber(modid = MizunoDeco.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ClientSetup {
+    /** Wraps every block model of ours so FINE-rotated states render at 22.5° steps. */
+    @SubscribeEvent
+    static void onModifyBaking(net.neoforged.neoforge.client.event.ModelEvent.ModifyBakingResult event) {
+        event.getModels().replaceAll((loc, model) ->
+                loc.id().getNamespace().equals(MizunoDeco.MODID) && !"inventory".equals(loc.variant())
+                        ? new FineRotatedModel(model) : model);
+    }
+
     @SubscribeEvent
     static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.SEAT.get(), SeatRenderer::new);

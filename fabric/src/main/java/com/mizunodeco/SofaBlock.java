@@ -105,6 +105,11 @@ public class SofaBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        // single sofas (no neighbours, no corner) fine-rotate; connected runs keep their grid
+        if (!state.getValue(LEFT) && !state.getValue(RIGHT) && !state.getValue(CORNER)) {
+            InteractionResult rot = DecoBlock.sneakRotate(state, level, pos, player);
+            if (rot != null) return rot;
+        }
         if (!level.isClientSide) {
             AABB area = new AABB(pos);
             List<SeatEntity> existing = level.getEntitiesOfClass(SeatEntity.class, area);
@@ -122,6 +127,6 @@ public class SofaBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, LEFT, RIGHT, CORNER);
+        builder.add(FACING, LEFT, RIGHT, CORNER, DecoBlock.FINE);
     }
 }

@@ -65,6 +65,17 @@ public class TableBlock extends Block {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(NORTH, EAST, SOUTH, WEST);
+        builder.add(NORTH, EAST, SOUTH, WEST, DecoBlock.FINE);
+    }
+
+    @Override
+    protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, net.minecraft.world.level.Level level,
+            BlockPos pos, net.minecraft.world.entity.player.Player player, net.minecraft.world.phys.BlockHitResult hit) {
+        // a free-standing table (no connections) fine-rotates; joined runs keep their grid
+        if (!state.getValue(NORTH) && !state.getValue(EAST) && !state.getValue(SOUTH) && !state.getValue(WEST)) {
+            net.minecraft.world.InteractionResult rot = DecoBlock.sneakRotate(state, level, pos, player);
+            if (rot != null) return rot;
+        }
+        return super.useWithoutItem(state, level, pos, player, hit);
     }
 }

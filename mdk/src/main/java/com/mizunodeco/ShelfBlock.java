@@ -116,12 +116,21 @@ public class ShelfBlock extends StorageBlock {
     // ---- slot picking ------------------------------------------------------------------------
 
     /** World hit -> north-local model px relative to the shelf base at {@code basePos}. */
-    private static float[] localPx(Vec3 hit, BlockPos basePos, Direction facing) {
+    private static float[] localPx(Vec3 hit, BlockPos basePos, BlockState state) {
         double wx = hit.x - basePos.getX();
         double wy = hit.y - basePos.getY();
         double wz = hit.z - basePos.getZ();
+        // undo the fine rotation first (it is applied on top of the facing rotation, about the
+        // cell center, clockwise from above like blockstate y-rotations)
+        int fine = state.hasProperty(FINE) ? state.getValue(FINE) : 0;
+        if (fine != 0) {
+            double a = Math.toRadians(-22.5 * fine);
+            double dx = wx - 0.5, dz = wz - 0.5;
+            wx = 0.5 + dx * Math.cos(a) - dz * Math.sin(a);
+            wz = 0.5 + dx * Math.sin(a) + dz * Math.cos(a);
+        }
         double lx, lz;
-        switch (facing) {                       // inverse of rotate() above
+        switch (state.getValue(FACING)) {       // inverse of rotate() above
             case EAST  -> { lx = wz;     lz = 1 - wx; }
             case SOUTH -> { lx = 1 - wx; lz = 1 - wz; }
             case WEST  -> { lx = 1 - wz; lz = wx;     }
@@ -131,8 +140,8 @@ public class ShelfBlock extends StorageBlock {
     }
 
     /** Index of the slot the player aimed at: containment in x/y first, else nearest center. */
-    private int slotAt(Vec3 hit, BlockPos basePos, Direction facing) {
-        float[] p = localPx(hit, basePos, facing);
+    private int slotAt(Vec3 hit, BlockPos basePos, BlockState state) {
+        float[] p = localPx(hit, basePos, state);
         int best = -1; double bestD = Double.MAX_VALUE;
         for (int i = 0; i < slots.length; i++) {
             float[] s = slots[i];
@@ -151,7 +160,7 @@ public class ShelfBlock extends StorageBlock {
     public ItemInteractionResult tryPlaceGuest(ItemStack stack, BlockState state, Level level,
                                                BlockPos pos, Player player, BlockHitResult hit) {
         if (!(stack.getItem() instanceof BlockItem bi)) return null;
-        int slot = slotAt(hit.getLocation(), pos, state.getValue(FACING));
+        int slot = slotAt(hit.getLocation(), pos, state);
         if (slot < 0) return null;
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof ShelfBlockEntity be) {
             BlockState old = be.getGuest(slot);
@@ -173,7 +182,7 @@ public class ShelfBlock extends StorageBlock {
     public InteractionResult tryPopGuest(BlockState state, Level level, BlockPos pos,
                                          Player player, BlockHitResult hit) {
         if (!player.isShiftKeyDown()) return null;
-        int slot = slotAt(hit.getLocation(), pos, state.getValue(FACING));
+        int slot = slotAt(hit.getLocation(), pos, state);
         if (slot < 0) return null;
         if (level.getBlockEntity(pos) instanceof ShelfBlockEntity be) {
             BlockState old = be.getGuest(slot);
@@ -200,7 +209,7 @@ public class ShelfBlock extends StorageBlock {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         InteractionResult r = tryPopGuest(state, level, pos, player, hit);
         if (r != null) return r;
-        if (player.isShiftKeyDown()) return InteractionResult.PASS;
+        // sneak with nothing to pop: rotate (super would otherwise open the inventory)
         return super.useWithoutItem(state, level, pos, player, hit);
     }
 

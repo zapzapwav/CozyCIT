@@ -109,6 +109,17 @@ public class PotBlock extends Block {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACE, FACING);
+        builder.add(FACE, FACING, DecoBlock.FINE);
+    }
+
+    @Override
+    protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, net.minecraft.world.level.Level level,
+            BlockPos pos, net.minecraft.world.entity.player.Player player, net.minecraft.world.phys.BlockHitResult hit) {
+        // floor pots and hanging baskets fine-rotate; wall baskets stay flush with their wall
+        if (state.getValue(FACE) != AttachFace.WALL) {
+            net.minecraft.world.InteractionResult rot = DecoBlock.sneakRotate(state, level, pos, player);
+            if (rot != null) return rot;
+        }
+        return super.useWithoutItem(state, level, pos, player, hit);
     }
 }

@@ -30,6 +30,16 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class DecoBlock extends HorizontalDirectionalBlock {
     public static final int FLOOR = 0, FLIP = 1, CEILING = 2, BED = 3, WALL_MOUNT = 4;
 
+    /**
+     * Extra y-rotation in 22.5° steps on top of FACING: total = facing + fine * 22.5°, giving
+     * the vanilla-sign 16 directions. Sneak + empty hand cycles it (see trySneakRotate); fine > 0
+     * is rendered by the client's FineRotatedModel wrapper — fine == 0 is the plain baked model,
+     * and the static blockstates need no change because unlisted properties match any value.
+     * The hitbox stays axis-aligned (VoxelShapes can't rotate arbitrarily).
+     */
+    public static final net.minecraft.world.level.block.state.properties.IntegerProperty FINE =
+            net.minecraft.world.level.block.state.properties.IntegerProperty.create("fine", 0, 3);
+
     public static final MapCodec<DecoBlock> CODEC =
             simpleCodec(p -> new DecoBlock(p, Shapes.block(), true, 0, false));
 
@@ -55,7 +65,11 @@ public class DecoBlock extends HorizontalDirectionalBlock {
         this.solid = solid;
         this.mode = mode;
         this.sit = sit;
-        registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
+        // guard hasProperty: a subclass overriding createBlockStateDefinition without calling
+        // super won't have FINE, and must not crash the whole registry event
+        BlockState def = this.stateDefinition.any().setValue(FACING, Direction.NORTH);
+        if (def.hasProperty(FINE)) def = def.setValue(FINE, 0);
+        registerDefaultState(def);
         for (Direction d : Direction.Plane.HORIZONTAL) shapes.put(d, rotate(northShape, d));
     }
 
@@ -98,8 +112,52 @@ public class DecoBlock extends HorizontalDirectionalBlock {
         return this.defaultBlockState().setValue(FACING, facing);
     }
 
+    /** Whether sneak-rotation applies to this state; subclasses veto wall/ceiling forms etc. */
+    protected boolean canFineRotate(BlockState state) { return true; }
+
+    /**
+     * Sneak + both hands empty -> advance the block 22.5° clockwise (fine 0->3, then the next
+     * FACING). Called at the head of every use handler in the DecoBlock family; returns null
+     * when the click is not a rotation gesture so the caller continues with its own behaviour.
+     */
+    protected InteractionResult trySneakRotate(BlockState state, Level level, BlockPos pos, Player player) {
+        if (!canFineRotate(state)) return null;
+        return sneakRotate(state, level, pos, player);
+    }
+
+    /** One 22.5° step: fine 0->3, then wrap and turn FACING clockwise (when the state has one). */
+    public static BlockState advanceFine(BlockState state) {
+        int f = state.getValue(FINE) + 1;
+        if (f <= 3) return state.setValue(FINE, f);
+        BlockState next = state.setValue(FINE, 0);
+        if (next.hasProperty(HorizontalDirectionalBlock.FACING)) {
+            next = next.setValue(HorizontalDirectionalBlock.FACING,
+                    next.getValue(HorizontalDirectionalBlock.FACING).getClockWise());
+        }
+        return next;   // no facing property: 4 fine steps cover 0-67.5°, enough for 90°-symmetric blocks
+    }
+
+    /**
+     * Sneak + both hands empty -> advance one 22.5° step. Static so blocks outside the DecoBlock
+     * hierarchy (pots, sofas, connecting tables, cloth covers) can share the gesture; returns
+     * null when the click is not a rotation gesture so callers continue with their own behaviour.
+     */
+    public static InteractionResult sneakRotate(BlockState state, Level level, BlockPos pos, Player player) {
+        if (!player.isShiftKeyDown()) return null;
+        if (!player.getMainHandItem().isEmpty() || !player.getOffhandItem().isEmpty()) return null;
+        if (!state.hasProperty(FINE)) return null;
+        if (!level.isClientSide) {
+            level.setBlock(pos, advanceFine(state), 3);
+            level.playSound(null, pos, net.minecraft.sounds.SoundEvents.ITEM_FRAME_ROTATE_ITEM,
+                    net.minecraft.sounds.SoundSource.BLOCKS, 0.6F, 1.0F);
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        InteractionResult rot = trySneakRotate(state, level, pos, player);
+        if (rot != null) return rot;
         if (!sit) return InteractionResult.PASS;
         if (!level.isClientSide) {
             AABB area = new AABB(pos);
@@ -124,6 +182,6 @@ public class DecoBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, FINE);
     }
 }

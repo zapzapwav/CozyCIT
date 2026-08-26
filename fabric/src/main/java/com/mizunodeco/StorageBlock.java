@@ -29,6 +29,8 @@ public class StorageBlock extends DecoBlock implements EntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        InteractionResult rot = trySneakRotate(state, level, pos, player);
+        if (rot != null) return rot;
         if (!level.isClientSide) {
             BlockEntity be = level.getBlockEntity(pos);
             if (be instanceof StorageBlockEntity sbe) {

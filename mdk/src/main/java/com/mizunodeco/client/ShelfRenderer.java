@@ -29,6 +29,14 @@ public class ShelfRenderer implements BlockEntityRenderer<ShelfBlockEntity> {
         if (be.getLevel() == null || !(be.getBlockState().getBlock() instanceof ShelfBlock shelf)) return;
         float[][] slots = shelf.slots();
         Direction facing = be.getBlockState().getValue(ShelfBlock.FACING);
+        int fine = be.getBlockState().hasProperty(ShelfBlock.FINE) ? be.getBlockState().getValue(ShelfBlock.FINE) : 0;
+        if (fine != 0) {
+            // follow the shelf's fine rotation (clockwise from above = negative around +Y)
+            pose.pushPose();
+            pose.translate(0.5, 0, 0.5);
+            pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-22.5f * fine));
+            pose.translate(-0.5, 0, -0.5);
+        }
 
         for (int i = 0; i < slots.length && i < ShelfBlockEntity.MAX_SLOTS; i++) {
             BlockState guest = be.getGuest(i);
@@ -67,6 +75,7 @@ public class ShelfRenderer implements BlockEntityRenderer<ShelfBlockEntity> {
                     .renderSingleBlock(guest, pose, buffer, packedLight, packedOverlay);
             pose.popPose();
         }
+        if (fine != 0) pose.popPose();
     }
 
     @Override
