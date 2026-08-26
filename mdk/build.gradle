@@ -67,6 +67,15 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
+        // Multiplayer test rig: a dedicated server in its OWN game dir (run-server/), so its
+        // resourcepacks folder can differ from the client's — reproduces "server has no packs
+        // while the client does" (GitHub issue #1) alongside a normal runClient.
+        serverTest {
+            server()
+            programArgument '--nogui'
+            gameDirectory = project.file('run-server')
+        }
+
         // This run config launches GameTestServer and runs all registered gametests, then exits.
         // By default, the server will crash when no gametests are provided.
         // The gametest system is also enabled by default for other run configs under the /test command.
