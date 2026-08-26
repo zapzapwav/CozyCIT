@@ -16,10 +16,14 @@ public final class ModBlockEntities {
                     ModBlocks.FRAMES.stream().map(b -> (Block) b.get()).toArray(Block[]::new)
             ).build(null));
 
+    // Shelves are valid for the storage type TOO: before 1.1.0 they were plain storage blocks,
+    // so worlds hold StorageBlockEntity data at those positions. Keeping them in this list lets
+    // that data load instead of being discarded; ShelfBlock.migrate() then upgrades it in place.
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StorageBlockEntity>> STORAGE =
             BLOCK_ENTITIES.register("storage", () -> BlockEntityType.Builder.<StorageBlockEntity>of(
                     StorageBlockEntity::new,
-                    ModBlocks.STORAGES.stream().map(b -> (Block) b.get()).toArray(Block[]::new)
+                    java.util.stream.Stream.concat(ModBlocks.STORAGES.stream(), ModBlocks.SHELVES.stream())
+                            .map(b -> (Block) b.get()).toArray(Block[]::new)
             ).build(null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ShelfBlockEntity>> SHELF =

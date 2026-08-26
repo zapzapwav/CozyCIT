@@ -154,11 +154,40 @@ public class ShelfBlock extends StorageBlock {
         return best;
     }
 
+    // ---- pre-1.1.0 world migration ------------------------------------------------------------
+
+    /**
+     * Shelves placed before 1.1.0 saved a plain StorageBlockEntity (these blocks were kind
+     * "storage" then) and have no {@link ShelfTopBlock} filler above. Their old block entity
+     * still loads — shelf blocks stay registered under the storage type too — so nothing is
+     * lost; on the first interaction this upgrades it in place, carrying the 27 slots over and
+     * backfilling the missing filler.
+     */
+    private void migrate(BlockState state, Level level, BlockPos pos) {
+        if (level.isClientSide) return;
+        BlockEntity old = level.getBlockEntity(pos);
+        if (old instanceof StorageBlockEntity legacy && !(old instanceof ShelfBlockEntity)) {
+            ShelfBlockEntity fresh = new ShelfBlockEntity(pos, state);
+            for (int i = 0; i < legacy.getContainerSize() && i < fresh.getContainerSize(); i++) {
+                fresh.setItem(i, legacy.getItem(i).copy());
+            }
+            legacy.clearContent();
+            level.setBlockEntity(fresh);
+            level.sendBlockUpdated(pos, state, state, 3);
+        }
+        BlockPos above = pos.above();
+        if (!(level.getBlockState(above).getBlock() instanceof ShelfTopBlock)
+                && level.getBlockState(above).canBeReplaced() && !topShape(state).isEmpty()) {
+            level.setBlock(above, ModBlocks.SHELF_TOP.get().defaultBlockState(), 3);
+        }
+    }
+
     // ---- interaction (also called by ShelfTopBlock with the shelf's own state/pos) ------------
 
     /** Block item -> display it in the aimed compartment. Returns null when not handled. */
     public ItemInteractionResult tryPlaceGuest(ItemStack stack, BlockState state, Level level,
                                                BlockPos pos, Player player, BlockHitResult hit) {
+        migrate(state, level, pos);
         if (!(stack.getItem() instanceof BlockItem bi)) return null;
         int slot = slotAt(hit.getLocation(), pos, state);
         if (slot < 0) return null;
@@ -181,6 +210,7 @@ public class ShelfBlock extends StorageBlock {
     /** Sneak + empty hand -> pop the aimed guest back out. Returns null when there was none. */
     public InteractionResult tryPopGuest(BlockState state, Level level, BlockPos pos,
                                          Player player, BlockHitResult hit) {
+        migrate(state, level, pos);
         if (!player.isShiftKeyDown()) return null;
         int slot = slotAt(hit.getLocation(), pos, state);
         if (slot < 0) return null;
