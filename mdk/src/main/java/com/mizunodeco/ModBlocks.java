@@ -52,6 +52,8 @@ public final class ModBlocks {
     public static List<DeferredBlock<Block>>[] PACKS = new List[]{
         new ArrayList<>() };
     public static String[] PACK_NAMES = {"Mizuno"};
+    /** Pack authors, index-aligned with PACK_NAMES; "" when unknown (tooltip credit in the tab GUI). */
+    public static String[] PACK_AUTHORS = {""};
     public static final Map<String,int[][]> WIDE_CELLS = new HashMap<>();
     public static final DeferredBlock<Block> WIDE_FILLER = BLOCKS.register("wide_filler",
         () -> new WideFillerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.NONE)
@@ -334,13 +336,16 @@ public final class ModBlocks {
         List<DeferredBlock<Block>>[] packLists = new List[np];
         String[] packNames = new String[np];
         String[] packKeys  = new String[np];
+        String[] packAuthors = new String[np];
         for (int i = 0; i < np; i++) {
             packLists[i] = new ArrayList<>();
             packNames[i] = i < mf.packs.size() ? mf.packs.get(i).tab : "Mizuno";
             packKeys[i]  = i < mf.packs.size() ? mf.packs.get(i).key : "mizuno";
+            packAuthors[i] = i < mf.packs.size() ? mf.packs.get(i).author : "";
         }
         PACKS = packLists;
         PACK_NAMES = packNames;
+        PACK_AUTHORS = packAuthors;
         MizunoDeco.CATEGORY_KEYS = packKeys;
 
         // towel bids for the rack's right-click drape (generator baked MAE_TOWEL_BIDS, :1664)

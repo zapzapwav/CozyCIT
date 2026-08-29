@@ -29,6 +29,7 @@ public final class CreativeTabGui {
     // Mizuno-only build shows no sub-tabs and a full build shows one per pack. Index -1 == "All".
     private static final int[] CATS = buildCats();
     private static final String[] NAMES = buildNames();
+    private static final String[] AUTHORS = buildAuthors();
     private static final int SIZE = 22, GAP = 2;
 
     private static int[] buildCats() {
@@ -43,6 +44,14 @@ public final class CreativeTabGui {
         String[] a = new String[n + 1];
         a[0] = "All";
         for (int i = 0; i < n; i++) a[i + 1] = ModBlocks.PACK_NAMES[i];
+        return a;
+    }
+    /** Author credit per button ("" = no second tooltip line). Index-aligned with NAMES. */
+    private static String[] buildAuthors() {
+        int n = ModBlocks.PACK_AUTHORS.length;
+        String[] a = new String[n + 1];
+        a[0] = "";
+        for (int i = 0; i < n; i++) a[i + 1] = ModBlocks.PACK_AUTHORS[i];
         return a;
     }
     /** With a single pack the sub-category column adds nothing, so the tab behaves as a plain tab. */
@@ -100,7 +109,16 @@ public final class CreativeTabGui {
             g.fill(x + 2, y + 2, x + SIZE - 2, y + SIZE - 2, on ? 0xFFC6C6C6 : 0xFF373737);
             g.renderItem(icon(CATS[i]), x + 3, y + 3);
         }
-        if (hover >= 0) g.renderTooltip(Minecraft.getInstance().font, Component.literal(NAMES[hover]), mx, my);
+        if (hover >= 0) {
+            if (AUTHORS[hover].isEmpty()) {
+                g.renderTooltip(Minecraft.getInstance().font, Component.literal(NAMES[hover]), mx, my);
+            } else {
+                g.renderComponentTooltip(Minecraft.getInstance().font, java.util.List.of(
+                        Component.literal(NAMES[hover]),
+                        Component.literal("by " + AUTHORS[hover])
+                                .withStyle(net.minecraft.ChatFormatting.GRAY)), mx, my);
+            }
+        }
     }
 
     /** @return false to cancel the click (we handled it), true to let the screen process it. */

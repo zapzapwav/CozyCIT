@@ -26,6 +26,8 @@ public final class Manifest {
     /** One analysed source pack (v2): key, id prefix, texture-ref style, detection fingerprint. */
     public static final class PackDef {
         public String key, prefix, style, tab;
+        /** Pack author's display name, shown as an in-game tooltip credit ("" when absent). */
+        public String author = "";
         public boolean special;
         public final List<String> fingerprint = new ArrayList<>();
     }
@@ -100,6 +102,7 @@ public final class Manifest {
                     p.prefix = o.get("prefix").getAsString();
                     p.style = o.get("style").getAsString();
                     p.tab = o.get("tab").getAsString();
+                    if (o.has("author")) p.author = o.get("author").getAsString();
                     p.special = o.get("special").getAsBoolean();
                     for (JsonElement f : o.getAsJsonArray("fingerprint")) p.fingerprint.add(f.getAsString());
                     m.packs.add(p);
