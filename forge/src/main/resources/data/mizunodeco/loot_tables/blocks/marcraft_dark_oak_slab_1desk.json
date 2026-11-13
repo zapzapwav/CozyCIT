@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"mizunodeco:marcraft_dark_oak_slab_1desk"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

@@ -128,6 +128,7 @@ public final class ModelPipeline {
         p.lampMountModels();
         p.connectingTables();
         p.tpSideModels();
+        p.blanketOnBedModels();
         p.embedPass();
         p.serializeModels();
         Log.info("model pipeline: " + ok + " jobs converted, " + skipped + " skipped, "
@@ -307,7 +308,7 @@ public final class ModelPipeline {
         if (pf == null) return;
         byte[] src = pf.texFiles.get(relpath + ".png");
         if (src == null) return; // Python: os.path.exists guard (:541-542)
-        out.files.put("textures/block/" + mangled + ".png", src);
+        out.files.put("textures/block/" + mangled + ".png", ModelOps.ensurePng(src, mangled));
         byte[] meta = pf.texFiles.get(relpath + ".png.mcmeta");
         if (meta != null) out.files.put("textures/block/" + mangled + ".png.mcmeta", meta);
     }
@@ -460,6 +461,11 @@ public final class ModelPipeline {
 
         // ---- placement transforms (:970-1007)
         if (xrot) ModelOps.rotateX90(elements); // :970-971 (mizuno: always false; hanana cabinet/drawer/painting)
+        if (job.xrotup && !synth) {             // stand it the OTHER way up (erstwhile d5-d7), back flushed to the wall
+            ModelOps.rotateX90Up(elements);
+            double[] bb2 = ModelOps.boundsOf(elements);
+            if (Math.abs(16 - bb2[5]) > 0.001) ModelOps.shiftElements(elements, 0, 0, 16 - bb2[5]);
+        }
         // :973-979 — maeflowers mode==4 wall fixtures. "shower" only sets yoff=270 (blockstate
         // rotation, registry side, no geometry change); rack/roll holders flip so the bracket
         // ends up against the wall.
@@ -556,14 +562,17 @@ public final class ModelPipeline {
             bm.add("elements", elements);
             JsonObject display = fl.display.size() > 0 ? fl.display.deepCopy() : STD_DISPLAY.deepCopy();
             bm.add("display", display);
-            if (xrot) { // :1027-1032 — show the flat face in the inventory
+            // :1027-1032 — show the flat face in the inventory. rotateX90 sends the model's old
+            // top face south (towards the icon camera), rotateX90Up sends it north -> yaw 180.
+            if (xrot || job.xrotup) {
+                int yaw = job.xrotup ? 180 : 0;
                 JsonObject disp = bm.getAsJsonObject("display").deepCopy();
                 disp.add("gui", JsonParser.parseString(
-                        "{\"rotation\":[0,0,0],\"translation\":[0,0,0],\"scale\":[0.9,0.9,0.9]}"));
+                        "{\"rotation\":[0," + yaw + ",0],\"translation\":[0,0,0],\"scale\":[0.9,0.9,0.9]}"));
                 disp.add("ground", JsonParser.parseString(
-                        "{\"rotation\":[0,0,0],\"translation\":[0,3,0],\"scale\":[0.25,0.25,0.25]}"));
+                        "{\"rotation\":[0," + yaw + ",0],\"translation\":[0,3,0],\"scale\":[0.25,0.25,0.25]}"));
                 disp.add("fixed", JsonParser.parseString(
-                        "{\"rotation\":[0,0,0],\"translation\":[0,0,0],\"scale\":[1,1,1]}"));
+                        "{\"rotation\":[0," + yaw + ",0],\"translation\":[0,0,0],\"scale\":[1,1,1]}"));
                 bm.add("display", disp);
             }
             // :1033-1036 — clamp oversized gui translations (off-center icons)
@@ -584,12 +593,15 @@ public final class ModelPipeline {
                 }
             }
             // :1037-1043 — ultra-flat wall images: force a face-on gui view
-            if (!xrot && elements.size() > 0) {
+            if (!xrot && !job.xrotup && elements.size() > 0) {
                 double[] fb = ModelOps.boundsOf(elements);
                 if ((fb[5] - fb[2]) < 1.0 && (fb[3] - fb[0]) > 4.0 && (fb[4] - fb[1]) > 4.0) {
+                    // the painted side is the one with the larger UV area; yaw 180 when that is
+                    // the north face, or the icon shows the model's back (erstwhile paper leaves)
+                    int yaw = pictureFacesNorth(elements) ? 180 : 0;
                     JsonObject disp = bm.getAsJsonObject("display").deepCopy();
                     disp.add("gui", JsonParser.parseString(
-                            "{\"rotation\":[0,0,0],\"translation\":[0,0,0],\"scale\":[0.9,0.9,0.9]}"));
+                            "{\"rotation\":[0," + yaw + ",0],\"translation\":[0,0,0],\"scale\":[0.9,0.9,0.9]}"));
                     bm.add("display", disp);
                 }
             }
@@ -741,6 +753,32 @@ public final class ModelPipeline {
             }
         }
         return true;
+    }
+
+    /**
+     * port of generate_all.py _picture_faces_north — flat wall images paint one side and leave
+     * the other a blank sliver, so the painted side is the one with the bigger total UV area.
+     * Ties keep the historical "south is the front".
+     */
+    private static boolean pictureFacesNorth(JsonArray elements) {
+        double n = 0, s = 0;
+        for (JsonElement je : elements) {
+            if (!je.isJsonObject()) continue;
+            JsonObject faces = je.getAsJsonObject().getAsJsonObject("faces");
+            if (faces == null) continue;
+            n += uvArea(faces.get("north"));
+            s += uvArea(faces.get("south"));
+        }
+        return n > s + 1e-6;
+    }
+
+    private static double uvArea(JsonElement face) {
+        if (face == null || !face.isJsonObject()) return 0;
+        JsonElement uv = face.getAsJsonObject().get("uv");
+        if (uv == null || !uv.isJsonArray() || uv.getAsJsonArray().size() < 4) return 0;
+        JsonArray a = uv.getAsJsonArray();
+        return Math.abs((a.get(2).getAsDouble() - a.get(0).getAsDouble())
+                      * (a.get(3).getAsDouble() - a.get(1).getAsDouble()));
     }
 
     /**
@@ -983,7 +1021,7 @@ public final class ModelPipeline {
             if (path.contains("/")) continue; // Python globs the cit ROOT only (non-recursive)
             if (path.endsWith(".png")) {
                 String name = sanitizeTex(path.substring(0, path.length() - 4));
-                out.files.put("textures/block/" + name + ".png", en.getValue());
+                out.files.put("textures/block/" + name + ".png", ModelOps.ensurePng(en.getValue(), name));
             } else if (path.endsWith(".png.mcmeta")) {
                 String name = sanitizeTex(path.substring(0, path.length() - 11));
                 out.files.put("textures/block/" + name + ".png.mcmeta", en.getValue());
@@ -1482,6 +1520,31 @@ public final class ModelPipeline {
         }
     }
 
+    /**
+     * Blanket overlays: the same model as the floor rug, dropped onto the mattress of the bed in
+     * the cell below. The blanket layer is anchored where a deco bed frame goes (one cell above
+     * the bed), so the rug's own floor plane sits a mattress-height too high until it is shifted.
+     */
+    private void blanketOnBedModels() {
+        JsonObject bl = mf.blankets();
+        if (bl == null || !bl.has("ids")) return;
+        String suffix = bl.has("suffix") ? bl.get("suffix").getAsString() : "_onbed";
+        double dy = bl.has("dy") ? bl.get("dy").getAsDouble() : -7.0;
+        int n = 0;
+        for (JsonElement je : bl.getAsJsonArray("ids")) {
+            String id = je.getAsString();
+            JsonObject base = out.models.get(id);
+            if (base == null) continue; // marcraft not installed
+            JsonObject onBed = base.deepCopy();
+            if (onBed.has("elements") && onBed.get("elements").isJsonArray()) {
+                ModelOps.shiftElements(onBed.getAsJsonArray("elements"), 0, dy, 0);
+            }
+            out.models.put(id + suffix, onBed);
+            n++;
+        }
+        if (n > 0) Log.info("blanket bed overlays: " + n);
+    }
+
     // ---- embed pass -------------------------------------------------------------------------
 
     /**
@@ -1547,7 +1610,7 @@ public final class ModelPipeline {
         }
         // MUST live under textures/block/ (block atlas); block/ prefix collapses, others flatten
         String sub = path.startsWith("block/") ? path.substring(6) : path.replace("/", "_");
-        out.files.put("textures/block/bp/" + sub + ".png", src);
+        out.files.put("textures/block/bp/" + sub + ".png", ModelOps.ensurePng(src, "bp/" + sub));
         if (meta != null) out.files.put("textures/block/bp/" + sub + ".png.mcmeta", meta);
         String nv = MODID + ":block/bp/" + sub;
         embedded.put(path, nv);

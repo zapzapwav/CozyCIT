@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"mizunodeco:block/marcraft_tray_rack_dual_b"},"facing=east":{"model":"mizunodeco:block/marcraft_tray_rack_dual_b","y":90},"facing=south":{"model":"mizunodeco:block/marcraft_tray_rack_dual_b","y":180},"facing=west":{"model":"mizunodeco:block/marcraft_tray_rack_dual_b","y":270}}}

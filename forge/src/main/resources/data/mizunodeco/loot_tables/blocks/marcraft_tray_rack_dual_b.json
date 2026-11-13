@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"mizunodeco:marcraft_tray_rack_dual_b"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

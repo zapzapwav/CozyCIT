@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"mizunodeco:block/grass_0_top"},"facing=east":{"model":"mizunodeco:block/grass_0_top","y":90},"facing=south":{"model":"mizunodeco:block/grass_0_top","y":180},"facing=west":{"model":"mizunodeco:block/grass_0_top","y":270}}}

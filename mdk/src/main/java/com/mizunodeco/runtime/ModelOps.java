@@ -493,4 +493,30 @@ public final class ModelOps {
         ImageIO.write(im, "png", bos);
         return bos.toByteArray();
     }
+
+    private static final byte[] PNG_MAGIC = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A};
+
+    /**
+     * Pack authors sometimes save a JPEG (or other format) under a .png name — Marcraft's
+     * mirror glass is one. Minecraft's sprite loader only decodes real PNGs and drops the whole
+     * sprite, so re-encode anything that isn't one. Returns the input unchanged when it already
+     * is a PNG, or when it cannot be decoded at all (then it fails the same way it would have).
+     */
+    public static byte[] ensurePng(byte[] bytes, String what) {
+        if (bytes == null || bytes.length >= PNG_MAGIC.length && startsWith(bytes, PNG_MAGIC)) return bytes;
+        try {
+            BufferedImage im = ImageIO.read(new ByteArrayInputStream(bytes));
+            if (im == null) return bytes;
+            byte[] png = encodePng(im);
+            Log.info("re-encoded a non-PNG texture to PNG: " + what);
+            return png;
+        } catch (Exception | NoClassDefFoundError e) {
+            return bytes;
+        }
+    }
+
+    private static boolean startsWith(byte[] a, byte[] prefix) {
+        for (int i = 0; i < prefix.length; i++) if (a[i] != prefix[i]) return false;
+        return true;
+    }
 }

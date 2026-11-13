@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"mizunodeco:hanana_smooth_stone_5_stonepath"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

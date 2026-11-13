@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"mizunodeco:erstwhile_grass_barrel_2"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

@@ -14,13 +14,21 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public final class ShapeUtil {
 
     private static final int CAP = 24;
+    /** thinnest a hitbox slab may get (model units) — a paper-thin but still clickable panel */
+    private static final float MIN_THICK = 0.5f;
 
     private ShapeUtil() {}
 
     /**
      * Union of the model's element boxes (clamped to the cell) so the hitbox follows the model
      * shape instead of a full cube; returns an empty list to fall back to the full block.
-     * Port of generate_all.py:650-664 (elem_boxes, cap=24).
+     * Zero-thickness planes (the erstwhile paper leaves are modelled as flat sheets) are fattened
+     * to {@link #MIN_THICK} rather than dropped — dropping them left only the pinhead-sized tape
+     * elements, so the block was effectively unclickable.
+     * Over the cap the union is collapsed to the single enclosing box — detailed models (the
+     * erstwhile drawers run to 81 elements) would otherwise cost far too much as a VoxelShape,
+     * and the enclosing box is still much tighter than the full cube.
+     * Port of generate_all.py:720-740 (elem_boxes, cap=24).
      */
     public static List<float[]> elemBoxes(JsonArray elements) {
         List<float[]> out = new ArrayList<>();
@@ -31,22 +39,35 @@ public final class ShapeUtil {
             JsonArray fr = e.has("from") && e.get("from").isJsonArray() ? e.getAsJsonArray("from") : null;
             JsonArray to = e.has("to") && e.get("to").isJsonArray() ? e.getAsJsonArray("to") : null;
             if (fr == null || to == null || fr.size() < 3 || to.size() < 3) continue;
-            // sorted((fr[i], to[i])) then clamp to 0..16 — generate_all.py:657-660
-            float x0 = Math.min(fr.get(0).getAsFloat(), to.get(0).getAsFloat());
-            float x1 = Math.max(fr.get(0).getAsFloat(), to.get(0).getAsFloat());
-            float y0 = Math.min(fr.get(1).getAsFloat(), to.get(1).getAsFloat());
-            float y1 = Math.max(fr.get(1).getAsFloat(), to.get(1).getAsFloat());
-            float z0 = Math.min(fr.get(2).getAsFloat(), to.get(2).getAsFloat());
-            float z1 = Math.max(fr.get(2).getAsFloat(), to.get(2).getAsFloat());
-            x0 = clamp(x0); x1 = clamp(x1);
-            y0 = clamp(y0); y1 = clamp(y1);
-            z0 = clamp(z0); z1 = clamp(z1);
-            // drop paper-thin slivers — generate_all.py:661
-            if (x1 - x0 < 0.05f || y1 - y0 < 0.05f || z1 - z0 < 0.05f) continue;
-            out.add(new float[]{x0, y0, z0, x1, y1, z1});
+            // sorted((fr[i], to[i])), thin axes fattened, then clamped to 0..16
+            float[] b = new float[6];
+            for (int i = 0; i < 3; i++) {
+                float lo = Math.min(fr.get(i).getAsFloat(), to.get(i).getAsFloat());
+                float hi = Math.max(fr.get(i).getAsFloat(), to.get(i).getAsFloat());
+                if (hi - lo < MIN_THICK) {   // zero-thickness planes (paper, decals) would make a
+                    float c = (lo + hi) / 2; // degenerate, unclickable shape — give them substance
+                    lo = c - MIN_THICK / 2;
+                    hi = c + MIN_THICK / 2;
+                }
+                b[i] = clamp(lo);
+                b[i + 3] = clamp(hi);
+            }
+            // nothing left after clamping == the element lies outside the cell — generate_all.py:661
+            if (b[3] - b[0] < 0.05f || b[4] - b[1] < 0.05f || b[5] - b[2] < 0.05f) continue;
+            out.add(b);
         }
-        // "if not out or len(out)>cap: return None" — generate_all.py:663; empty list == None here
-        if (out.isEmpty() || out.size() > CAP) return new ArrayList<>();
+        // "if not out: return None" — empty list == None here
+        if (out.isEmpty()) return new ArrayList<>();
+        if (out.size() > CAP) {
+            float[] bb = out.get(0).clone();
+            for (float[] b : out) {
+                bb[0] = Math.min(bb[0], b[0]); bb[1] = Math.min(bb[1], b[1]); bb[2] = Math.min(bb[2], b[2]);
+                bb[3] = Math.max(bb[3], b[3]); bb[4] = Math.max(bb[4], b[4]); bb[5] = Math.max(bb[5], b[5]);
+            }
+            List<float[]> one = new ArrayList<>();
+            one.add(bb);
+            return one;
+        }
         return out;
     }
 

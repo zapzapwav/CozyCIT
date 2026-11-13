@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"mizunodeco:hanana_iron_block_2_oldtv"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

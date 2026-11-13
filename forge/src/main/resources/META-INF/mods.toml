@@ -1,0 +1,35 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="${mod_license}"
+issueTrackerURL="https://github.com/zapzapwav/CozyCIT/issues"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+displayURL="https://github.com/zapzapwav/CozyCIT"
+authors="zapzapwav"
+credits="Furniture models belong to the CIT resource pack authors whose packs you install. None of their work ships in this mod — please respect each author's terms of use."
+description='''
+Turns the CIT furniture packs you have installed (Mizuno's 16 Craft, Hananacraft and more) into
+real, usable blocks: storage, toggleable lights, fillable sinks, smart placement. The mod ships no
+pack content - drop the packs into resourcepacks/ and everything appears in the "Cozy CIT" tab.
+'''
+
+# Removes vanilla's [-16,32] block-model coordinate limit (3-block-tall hanging furniture).
+[[mixins]]
+config="${mod_id}.mixins.json"
+
+[[dependencies.${mod_id}]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.20.1,1.21)"
+    ordering="NONE"
+    side="BOTH"

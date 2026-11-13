@@ -45,7 +45,7 @@ public final class Manifest {
         public String out, prop, src;
         public String type = "main";     // main | sofaPart | screen | rack
         public String pack = "mizuno";   // pack key the source properties belong to
-        public boolean synth, xrot, bury, leavesBack, frame, tradesign;
+        public boolean synth, xrot, xrotup, bury, leavesBack, frame, tradesign;
         public int mode, segs;
         public double exDx, exDy, exDz;  // baked static behavior offsets (addon packs)
     }
@@ -74,6 +74,8 @@ public final class Manifest {
     public JsonObject stackPairs()      { return raw.getAsJsonObject("stackPairs"); }
     public JsonObject shelfSlots()      { return raw.getAsJsonObject("shelfSlots"); }
     public JsonArray fruitWallSynth()   { return raw.getAsJsonArray("fruitWallSynth"); }
+    public JsonObject chartFrames()     { return raw.getAsJsonObject("chartFrames"); }
+    public JsonObject blankets()        { return raw.getAsJsonObject("blankets"); }
     public JsonArray tpSideIds()        { return raw.getAsJsonArray("tpSideIds"); }
 
     public final Set<String> lampBases = new HashSet<>();
@@ -135,6 +137,7 @@ public final class Manifest {
                 if (o.has("pack")) j.pack = o.get("pack").getAsString();
                 j.synth = opt(o, "synth");
                 j.xrot = opt(o, "xrot");
+                j.xrotup = opt(o, "xrotup");
                 j.bury = opt(o, "bury");
                 j.leavesBack = opt(o, "leavesBack");
                 j.frame = opt(o, "frame");

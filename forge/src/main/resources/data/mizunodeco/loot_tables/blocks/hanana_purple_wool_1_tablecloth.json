@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"mizunodeco:hanana_purple_wool_1_tablecloth"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

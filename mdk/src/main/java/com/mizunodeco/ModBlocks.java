@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mizunodeco.runtime.ItemModels;
 import com.mizunodeco.runtime.Log;
@@ -266,6 +267,55 @@ public final class ModBlocks {
         SIGN_FRAME   = ITEMS.register("oak_sign_1", () -> new net.minecraft.world.item.Item(new net.minecraft.world.item.Item.Properties()));
         EXTRA_ITEMS.add(SIGN_BRACKET); EXTRA_ITEMS.add(SIGN_FRAME);
     }
+    /** The erstwhile picture frames, in the manifest's order (frame=index+1 on FramedChartBlock). */
+    public static final java.util.List<java.util.function.Supplier<? extends net.minecraft.world.item.Item>> CHART_FRAME_ITEMS = new java.util.ArrayList<>();
+    private static void regChartFrameItems(Manifest mf){
+        if (mf.chartFrames() == null || !mf.chartFrames().has("frames")) return;
+        for (JsonElement fe : mf.chartFrames().getAsJsonArray("frames")) {
+            var it = ITEMS.register(fe.getAsString(), () -> new net.minecraft.world.item.Item(new net.minecraft.world.item.Item.Properties()));
+            CHART_FRAME_ITEMS.add(it); EXTRA_ITEMS.add(it);
+        }
+    }
+    /** The marcraft blankets, in the manifest's order (blanket=index+1 on BedOverlayBlock). */
+    public static final java.util.List<DeferredBlock<Block>> BLANKETS = new java.util.ArrayList<>();
+    public static final java.util.List<java.util.function.Supplier<? extends net.minecraft.world.item.Item>> BLANKET_ITEMS = new java.util.ArrayList<>();
+    /** Invisible carrier holding a blanket on a bare vanilla bed (no deco frame involved). */
+    public static DeferredBlock<Block> BLANKET_LAYER;
+    private static java.util.Set<String> blanketIds = java.util.Set.of();
+
+    /** Index of this stack within BLANKET_ITEMS, or -1 when it is not a blanket. */
+    public static int blanketIndex(net.minecraft.world.item.ItemStack stack) {
+        for (int i = 0; i < BLANKET_ITEMS.size(); i++) {
+            if (stack.is(BLANKET_ITEMS.get(i).get())) return i;
+        }
+        return -1;
+    }
+
+    private static void regBlanket(String name, float[][] boxes, boolean solid, int mode, int pack){
+        BlockBehaviour.Properties p = BlockBehaviour.Properties.of()
+            .mapColor(MapColor.WOOL).strength(0.8F).sound(SoundType.WOOL).noOcclusion();
+        DeferredBlock<Block> b = BLOCKS.register(name, () -> new DecoBlock(p, unionShape(boxes), solid, mode, false));
+        var it = ITEMS.register(name, () -> new BlanketItem(b.get(), new net.minecraft.world.item.Item.Properties()));
+        ALL.add(b); PACKS[pack].add(b);
+        BLANKETS.add(b); BLANKET_ITEMS.add(it);
+    }
+
+    /** The carrier is replaceable so a deco frame can still go onto an already-blanketed bed. */
+    private static void regBlanketLayer(){
+        BlockBehaviour.Properties p = BlockBehaviour.Properties.of()
+            .mapColor(MapColor.NONE).strength(0.8F).sound(SoundType.WOOL)
+            .noOcclusion().noLootTable().replaceable();
+        BLANKET_LAYER = BLOCKS.register("blanket_layer",
+            () -> new BedOverlayBlock(p, Shapes.block(), false, true));
+    }
+
+    private static void regChart(String name, float[][] boxes, int pack){
+        BlockBehaviour.Properties p = BlockBehaviour.Properties.of()
+            .mapColor(MapColor.WOOD).strength(0.6F).sound(SoundType.WOOD).noOcclusion();
+        DeferredBlock<Block> b = BLOCKS.register(name, () -> new FramedChartBlock(p, unionShape(boxes)));
+        ITEMS.registerSimpleBlockItem(name, b);
+        ALL.add(b); PACKS[pack].add(b);
+    }
 
     // ------------------------------------------------------------------------------------------
     // Runtime registration: replays the generator's per-block dispatch (generate_all.py:1805-1874,
@@ -358,6 +408,13 @@ public final class ModBlocks {
         }
 
         regSignItems();
+        regChartFrameItems(mf);
+        if (mf.blankets() != null && mf.blankets().has("ids")) {
+            java.util.Set<String> ids = new java.util.HashSet<>();
+            for (JsonElement be : mf.blankets().getAsJsonArray("ids")) ids.add(be.getAsString());
+            blanketIds = ids;
+            if (!ids.isEmpty()) regBlanketLayer();
+        }
         java.util.Map<Integer, Integer> skippedPerPack = new java.util.HashMap<>();
 
         // model jobs flagged synth are extruded wall sprites; their hitbox is fixed, flush to
@@ -430,6 +487,9 @@ public final class ModBlocks {
                     if (mf.shelfSlots() != null && mf.shelfSlots().has(b.id)) {
                         regShelf(b.id, bx, jsonBoxes(mf.shelfSlots().getAsJsonArray(b.id)),
                                  topBoxes(models, b.id), b.solid, b.mode, pk, b.sit);
+                    } else if (blanketIds.contains(b.id)) {
+                        // still an ordinary floor block; its ITEM is what knows about beds
+                        regBlanket(b.id, bx, b.solid, b.mode, pk);
                     } else {
                         reg(b.id, bx, b.solid, b.mode, b.light, pk, b.sit);
                     }
@@ -448,6 +508,7 @@ public final class ModBlocks {
                         regStorage(b.id, bx, b.solid, b.mode, pk, b.sit);
                     }
                 }
+                case "chart" -> regChart(b.id, bx, pk);
                 case "mirrorstorage" -> regStorageM(b.id, bx, b.solid, b.mode, pk, b.sit);
                 // stacked half-drawer: the lower drawer's shape comes from the paired lower
                 // model (mf.stackPairs), falling back to the upper boxes when it is absent

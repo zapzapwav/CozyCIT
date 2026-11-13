@@ -68,6 +68,16 @@ public final class ItemModels {
         // invisible full-cube collision helper for multi-cell furniture (ours, trivial)
         r.files.put("models/block/wide_filler.json", "{}".getBytes(StandardCharsets.UTF_8));
         r.files.put("models/block/shelf_top.json", "{}".getBytes(StandardCharsets.UTF_8));
+        r.files.put("models/block/blanket_layer.json", "{}".getBytes(StandardCharsets.UTF_8));
+        // erstwhile picture frames are plain items (no block def) but still need item models
+        if (mf.chartFrames() != null && mf.chartFrames().has("frames")) {
+            for (com.google.gson.JsonElement fe : mf.chartFrames().getAsJsonArray("frames")) {
+                String fid = fe.getAsString();
+                JsonObject im = new JsonObject();
+                im.addProperty("parent", "mizunodeco:block/" + fid);
+                r.files.put("models/item/" + fid + ".json", GSON.toJson(im).getBytes(StandardCharsets.UTF_8));
+            }
+        }
         Log.info("item models generated: " + n);
     }
 

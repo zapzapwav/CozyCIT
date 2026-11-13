@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"mizunodeco:block/acacia_trapdoor_0"},"facing=east":{"model":"mizunodeco:block/acacia_trapdoor_0","y":90},"facing=south":{"model":"mizunodeco:block/acacia_trapdoor_0","y":180},"facing=west":{"model":"mizunodeco:block/acacia_trapdoor_0","y":270}}}

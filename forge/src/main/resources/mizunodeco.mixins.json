@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.mizunodeco.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "mizunodeco.refmap.json",
+  "client": [
+    "client.BlockElementDeserializerMixin",
+    "client.BedRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

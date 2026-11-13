@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"mizunodeco:block/jungle_leaves_1"},"facing=east":{"model":"mizunodeco:block/jungle_leaves_1","y":90},"facing=south":{"model":"mizunodeco:block/jungle_leaves_1","y":180},"facing=west":{"model":"mizunodeco:block/jungle_leaves_1","y":270}}}

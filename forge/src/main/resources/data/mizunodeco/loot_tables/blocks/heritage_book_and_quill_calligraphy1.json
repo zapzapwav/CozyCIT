@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"mizunodeco:heritage_book_and_quill_calligraphy1"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

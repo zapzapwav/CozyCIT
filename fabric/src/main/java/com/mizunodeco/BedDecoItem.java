@@ -30,6 +30,8 @@ public class BedDecoItem extends BlockItem {
             BlockPos foot = s.getValue(BedBlock.PART) == BedPart.FOOT
                     ? clicked : clicked.relative(facing.getOpposite());
             BlockPos anchor = foot.above();
+            // the blanket carrier is replaceable, so a frame can still go on a blanketed bed;
+            // BedOverlayBlock.getStateForPlacement carries the blanket across
             if (!ctx.getLevel().getBlockState(anchor).canBeReplaced()) return null;
             return BlockPlaceContext.at(ctx, anchor, ctx.getClickedFace());
         }

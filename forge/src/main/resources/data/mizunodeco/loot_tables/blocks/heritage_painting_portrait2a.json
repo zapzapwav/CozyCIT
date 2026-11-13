@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"mizunodeco:heritage_painting_portrait2a"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}
