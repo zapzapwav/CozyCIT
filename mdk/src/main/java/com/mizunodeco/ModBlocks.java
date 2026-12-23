@@ -135,11 +135,11 @@ public final class ModBlocks {
         ALL.add(b); PACKS[pack].add(b);
     }
     private static void regPot(String name, float[][] floorB, float[][] wallB, float[][] ceilB,
-                               boolean hasFloor, boolean hasCeiling, boolean wallOpposite, int light, int pack){
+                               boolean hasFloor, boolean hasCeiling, boolean wallOpposite, boolean solid, int light, int pack){
         BlockBehaviour.Properties p = BlockBehaviour.Properties.of()
             .mapColor(MapColor.PLANT).strength(0.4F).sound(SoundType.AZALEA).noOcclusion();
         if (light > 0) { final int lv = light; p.lightLevel(s -> lv); }
-        DeferredBlock<Block> b = BLOCKS.register(name, () -> new PotBlock(p, unionShape(floorB), unionShape(wallB), unionShape(ceilB), hasFloor, hasCeiling, wallOpposite));
+        DeferredBlock<Block> b = BLOCKS.register(name, () -> new PotBlock(p, unionShape(floorB), unionShape(wallB), unionShape(ceilB), hasFloor, hasCeiling, wallOpposite, solid));
         ITEMS.registerSimpleBlockItem(name, b);
         ALL.add(b); PACKS[pack].add(b);
     }
@@ -147,6 +147,13 @@ public final class ModBlocks {
         BlockBehaviour.Properties p = BlockBehaviour.Properties.of()
             .mapColor(MapColor.WOOD).strength(1.2F).sound(SoundType.WOOD).noOcclusion();
         DeferredBlock<Block> b = BLOCKS.register(name, () -> new BedOverlayBlock(p, unionShape(boxes), solid));
+        ITEMS.register(name, () -> new BedDecoItem(b.get(), new net.minecraft.world.item.Item.Properties()));
+        ALL.add(b); PACKS[pack].add(b);
+    }
+    private static void regBedCover(String name, float[][] boxes, boolean wide, int pack){
+        BlockBehaviour.Properties p = BlockBehaviour.Properties.of()
+            .mapColor(MapColor.WOOL).strength(0.8F).sound(SoundType.WOOL).noOcclusion();
+        DeferredBlock<Block> b = BLOCKS.register(name, () -> new BedCoverBlock(p, unionShape(boxes), wide));
         ITEMS.register(name, () -> new BedDecoItem(b.get(), new net.minecraft.world.item.Item.Properties()));
         ALL.add(b); PACKS[pack].add(b);
     }
@@ -185,10 +192,11 @@ public final class ModBlocks {
         ITEMS.registerSimpleBlockItem(name, b);
         ALL.add(b); PACKS[pack].add(b); STORAGES.add(b);
     }
-    private static void regOverlay(String name, int pack){
+    private static void regOverlay(String name, int light, int pack){
         BlockBehaviour.Properties p = BlockBehaviour.Properties.of()
-            .mapColor(MapColor.PLANT).strength(0.4F).sound(SoundType.AZALEA_LEAVES).noOcclusion();
-        DeferredBlock<Block> b = BLOCKS.register(name, () -> new OverlayBlock(p));
+            .mapColor(MapColor.PLANT).strength(0.4F).sound(SoundType.AZALEA_LEAVES).noOcclusion()
+            .lightLevel(s -> light);
+        DeferredBlock<Block> b = BLOCKS.register(name, () -> new OverlayBlock(p, name.endsWith("_fence")));
         ITEMS.registerSimpleBlockItem(name, b);
         ALL.add(b); PACKS[pack].add(b);
     }
@@ -332,6 +340,17 @@ public final class ModBlocks {
         // empty element list -> unionShape() yields Shapes.block(), same as the generator's
         // full-block fallback [(0,0,0,16,16,16)] in _barr/_barr2 (generate_all.py:1833,1860)
         return eb.toArray(new float[0][]);
+    }
+
+    /** Turns boxes clockwise like a blockstate "y", for models whose blockstate carries a fixed yaw. */
+    private static float[][] turnBoxes(float[][] boxes, int yaw){
+        if (boxes == null) return null;
+        for (int t = 0; t < yaw / 90; t++)
+            for (int i = 0; i < boxes.length; i++) {
+                float[] b = boxes[i];
+                boxes[i] = new float[]{ 16 - b[5], b[1], b[0], 16 - b[2], b[4], b[3] };
+            }
+        return boxes;
     }
 
     /** Parses [[x0,y0,z0,x1,y1,z1],...] from the manifest (shelf slot boxes, model px). */
@@ -478,7 +497,7 @@ public final class ModBlocks {
                         ? new float[][]{{0f,0f,7f,16f,16f,8f}}     // py:1251
                         : new float[][]{{0f,0f,0f,16f,16f,1f}};    // py:1252
             } else {
-                bx = modelBoxes(models, b.id);
+                bx = turnBoxes(modelBoxes(models, b.id), b.yaw);
             }
 
             switch (b.kind) {
@@ -521,7 +540,7 @@ public final class ModBlocks {
                 case "water" -> regWater(b.id, bx, b.solid, b.mode, pk, b.sit);
                 case "toggle" -> regToggle(b.id, pk);
                 case "frame" -> regFrame(b.id, pk);
-                case "overlay" -> regOverlay(b.id, pk);
+                case "overlay" -> regOverlay(b.id, b.light, pk);
                 // rack: the pipeline's rack job emits a model named exactly b.id (:888-890),
                 // so the generic models[b.id] availability check above already gates it
                 case "rack" -> regRack(b.id, pk);
@@ -535,6 +554,8 @@ public final class ModBlocks {
                 // state, so the converted model's own boxes are NOT used as a shape
                 case "clothoverlay" -> regClothOverlay(b.id, pk);
                 case "bed" -> regBed(b.id, bx, b.solid, pk);
+                // blankets modelled around one bed / two beds
+                case "bedcover", "bedcover2" -> regBedCover(b.id, bx, "bedcover2".equals(b.kind), pk);
                 case "lamp" -> {
                     // wall shape comes from the mount-fixed model when one was derived
                     // (generate_all.py:1488-1531, "_wallm"); default light 14 (:1862)
@@ -559,10 +580,10 @@ public final class ModBlocks {
                     String ceilModel  = hasTop ? b.id + "_top" : (hasFloor ? b.id : wallModel);
                     String floorModel = hasFloor ? b.id : wallModel;
                     regPot(b.id,
-                           secondaryBoxes(models, floorModel),
-                           secondaryBoxes(models, wallModel),
-                           secondaryBoxes(models, ceilModel),
-                           hasFloor, hasTop, wallOpp, light, pk);
+                           floorModel.equals(b.id) ? bx : secondaryBoxes(models, floorModel),
+                           wallModel.equals(b.id) ? bx : secondaryBoxes(models, wallModel),
+                           ceilModel.equals(b.id) ? bx : secondaryBoxes(models, ceilModel),
+                           hasFloor, hasTop, wallOpp, cfgBool(cfg, "solid"), light, pk);
                 }
                 // "table" and "multi" are handled ABOVE the generic model check (they have no
                 // plain b.id model); "pane" has no manifest entries yet but the dispatch is in

@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"mizunodeco:fresh_dark_oak_branch_4"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

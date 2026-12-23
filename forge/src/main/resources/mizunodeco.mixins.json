@@ -6,7 +6,8 @@
   "refmap": "mizunodeco.refmap.json",
   "client": [
     "client.BlockElementDeserializerMixin",
-    "client.BedRendererMixin"
+    "client.BedRendererMixin",
+    "client.SpriteContentsMixin"
   ],
   "injectors": {
     "defaultRequire": 1

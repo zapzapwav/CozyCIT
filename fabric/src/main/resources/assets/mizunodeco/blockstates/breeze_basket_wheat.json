@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"mizunodeco:block/breeze_basket_wheat"},"facing=east":{"model":"mizunodeco:block/breeze_basket_wheat","y":90},"facing=south":{"model":"mizunodeco:block/breeze_basket_wheat","y":180},"facing=west":{"model":"mizunodeco:block/breeze_basket_wheat","y":270}}}

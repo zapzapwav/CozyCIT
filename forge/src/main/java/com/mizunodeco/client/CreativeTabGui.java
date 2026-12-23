@@ -30,6 +30,16 @@ public final class CreativeTabGui {
     private static final int[] CATS = buildCats();
     private static final String[] NAMES = buildNames();
     private static final int SIZE = 22, GAP = 2;
+    /**
+     * The column is drawn beside the creative menu, so it cannot grow past the screen: with every
+     * pack installed there are more categories than fit. Show a window of them and page it with a
+     * triangle above and below, stepping a whole page at a time so the window is always full.
+     */
+    private static final int VISIBLE = 3, ARROW_H = SIZE;
+    private static int offset = 0;
+
+    private static boolean paged() { return CATS.length > VISIBLE; }
+    private static int maxOffset() { return Math.max(0, CATS.length - VISIBLE); }
 
     private static int[] buildCats() {
         int n = ModBlocks.PACK_NAMES.length;
@@ -73,6 +83,26 @@ public final class CreativeTabGui {
 
     private static int originX(CreativeModeInventoryScreen s) { return s.getGuiLeft() - SIZE - 4; }
     private static int originY(CreativeModeInventoryScreen s) { return s.getGuiTop() + 6; }
+    /** Top of the first category button: below the up arrow once the column pages. */
+    private static int buttonsTop(CreativeModeInventoryScreen s) {
+        return originY(s) + (paged() ? ARROW_H + GAP : 0);
+    }
+    private static int downArrowY(CreativeModeInventoryScreen s) {
+        return buttonsTop(s) + VISIBLE * (SIZE + GAP);
+    }
+
+    /** A page button: the same box as a category tab, with a triangle drawn inside it. */
+    private static void arrow(GuiGraphics g, int x, int y, boolean up, boolean enabled, boolean hover) {
+        g.fill(x, y, x + SIZE, y + SIZE, 0xFF000000);
+        g.fill(x + 1, y + 1, x + SIZE - 1, y + SIZE - 1, (enabled && hover) ? 0xFFFFFFFF : 0xFF8B8B8B);
+        g.fill(x + 2, y + 2, x + SIZE - 2, y + SIZE - 2, 0xFF373737);
+        int colour = enabled ? 0xFFFFFFFF : 0xFF5A5A5A;
+        int th = 7, cx = x + SIZE / 2, ty = y + (SIZE - th) / 2;
+        for (int row = 0; row < th; row++) {
+            int half = up ? row + 1 : th - row;
+            g.fill(cx - half, ty + row, cx + half, ty + row + 1, colour);
+        }
+    }
 
     @SubscribeEvent
     static void onRender(ScreenEvent.Render.Post e) {
@@ -85,11 +115,21 @@ public final class CreativeTabGui {
             return;
         }
         GuiGraphics g = e.getGuiGraphics();
-        int x = originX(s), y0 = originY(s);
+        int x = originX(s), top = buttonsTop(s);
         int mx = e.getMouseX(), my = e.getMouseY();
         int hover = -1;
-        for (int i = 0; i < CATS.length; i++) {
-            int y = y0 + i * (SIZE + GAP);
+        if (offset > maxOffset()) offset = maxOffset();
+        if (paged()) {
+            int upY = originY(s), downY = downArrowY(s);
+            boolean inCol = mx >= x && mx < x + SIZE;
+            arrow(g, x, upY, true, offset > 0, inCol && my >= upY && my < upY + ARROW_H);
+            arrow(g, x, downY, false, offset < maxOffset(), inCol && my >= downY && my < downY + ARROW_H);
+        }
+        int shown = Math.min(VISIBLE, CATS.length);
+        for (int slot = 0; slot < shown; slot++) {
+            int i = offset + slot;
+            if (i >= CATS.length) break;
+            int y = top + slot * (SIZE + GAP);
             boolean on = MizunoDeco.CATEGORY == CATS[i];
             boolean h = mx >= x && mx < x + SIZE && my >= y && my < y + SIZE;
             if (h) hover = i;
@@ -115,9 +155,24 @@ public final class CreativeTabGui {
         if (subTabsDisabled()) return;
         if (!(e.getScreen() instanceof CreativeModeInventoryScreen s) || !isOurTab()) return;
         double mx = e.getMouseX(), my = e.getMouseY();
-        int x = originX(s), y0 = originY(s);
-        for (int i = 0; i < CATS.length; i++) {
-            int y = y0 + i * (SIZE + GAP);
+        int x = originX(s), top = buttonsTop(s);
+        if (paged() && mx >= x && mx < x + SIZE) {
+            int up = originY(s), down = downArrowY(s);
+            if (my >= up && my < up + ARROW_H) {
+                offset = Math.max(0, offset - VISIBLE);
+                e.setCanceled(true);
+                return;
+            }
+            if (my >= down && my < down + ARROW_H) {
+                offset = Math.min(maxOffset(), offset + VISIBLE);
+                e.setCanceled(true);
+                return;
+            }
+        }
+        for (int slot = 0; slot < VISIBLE; slot++) {
+            int i = offset + slot;
+            if (i >= CATS.length) break;
+            int y = top + slot * (SIZE + GAP);
             if (mx >= x && mx < x + SIZE && my >= y && my < y + SIZE) {
                 select(s, CATS[i]);
                 e.setCanceled(true);

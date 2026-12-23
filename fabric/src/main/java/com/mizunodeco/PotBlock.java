@@ -28,25 +28,28 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * hasCeiling=false-> no hanging form: clicks on bottom faces fall back to floor (or wall).
  * wallOpposite    -> the wall model faces INTO the wall (the no-flip authoring convention:
  *                    tulips/leather/bowls/pennants); otherwise it faces the player (flip).
+ * solid          -> the floor and wall forms block movement (planters, window boxes).
  */
 public class PotBlock extends Block {
     public static final EnumProperty<AttachFace> FACE = BlockStateProperties.ATTACH_FACE;
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
 
     public static final MapCodec<PotBlock> CODEC =
-            simpleCodec(p -> new PotBlock(p, Shapes.block(), Shapes.block(), Shapes.block(), true, true, false));
+            simpleCodec(p -> new PotBlock(p, Shapes.block(), Shapes.block(), Shapes.block(), true, true, false, false));
 
     private final EnumMap<AttachFace, EnumMap<Direction, VoxelShape>> shapes = new EnumMap<>(AttachFace.class);
     private final boolean hasFloor;
     private final boolean hasCeiling;
     private final boolean wallOpposite;
+    private final boolean solid;
 
     public PotBlock(Properties props, VoxelShape floorShape, VoxelShape wallShape, VoxelShape ceilingShape,
-                    boolean hasFloor, boolean hasCeiling, boolean wallOpposite) {
+                    boolean hasFloor, boolean hasCeiling, boolean wallOpposite, boolean solid) {
         super(props);
         this.hasFloor = hasFloor;
         this.hasCeiling = hasCeiling;
         this.wallOpposite = wallOpposite;
+        this.solid = solid;
         registerDefaultState(this.stateDefinition.any()
                 .setValue(FACE, hasFloor ? AttachFace.FLOOR : AttachFace.WALL)
                 .setValue(FACING, Direction.NORTH));
@@ -85,7 +88,7 @@ public class PotBlock extends Block {
 
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-        return Shapes.empty();
+        return solid && state.getValue(FACE) != AttachFace.CEILING ? getShape(state, level, pos, ctx) : Shapes.empty();
     }
 
     @Override

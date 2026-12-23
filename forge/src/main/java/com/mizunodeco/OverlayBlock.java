@@ -42,8 +42,14 @@ public class OverlayBlock extends Block {
         SHAPES.put(Direction.UP,    Shapes.box(0, 1 - t, 0, 1, 1, 1));
     }
 
-    public OverlayBlock(Properties props) {
+    /** Made for a fence post: hangs on any solid neighbour from the side, not only on full blocks. */
+    private final boolean post;
+
+    public OverlayBlock(Properties props) { this(props, false); }
+
+    public OverlayBlock(Properties props, boolean post) {
         super(props);
+        this.post = post;
         registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.DOWN));
     }
 
@@ -68,6 +74,10 @@ public class OverlayBlock extends Block {
     public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
         Direction facing = state.getValue(FACING);
         BlockPos target = pos.relative(facing);
+        if (post) {
+            return facing.getAxis().isHorizontal()
+                    && !level.getBlockState(target).getCollisionShape(level, target).isEmpty();
+        }
         // full-collision check, NOT isFaceSturdy: leaf blocks must accept hedges/gift bushes
         return Block.isFaceFull(level.getBlockState(target).getCollisionShape(level, target),
                 facing.getOpposite());

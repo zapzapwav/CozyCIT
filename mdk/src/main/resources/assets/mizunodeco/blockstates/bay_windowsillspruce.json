@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"mizunodeco:block/bay_windowsillspruce"},"facing=east":{"model":"mizunodeco:block/bay_windowsillspruce","y":90},"facing=south":{"model":"mizunodeco:block/bay_windowsillspruce","y":180},"facing=west":{"model":"mizunodeco:block/bay_windowsillspruce","y":270}}}

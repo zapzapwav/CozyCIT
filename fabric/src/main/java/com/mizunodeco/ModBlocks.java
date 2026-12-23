@@ -97,13 +97,20 @@ public final class ModBlocks {
     private static void regShelf(String name, float[][] boxes, float[][] slots, float[][] topBoxes, boolean solid, int mode, int pack, boolean sit){ SHELVES.add(place(name, new ShelfBlock(wood(0), unionShape(boxes), slots, topBoxes, solid, mode, sit), pack)); }
     private static void regWater(String name, float[][] boxes, boolean solid, int mode, int pack, boolean sit){ TRANSLUCENT.add(place(name, new WaterBasinBlock(BlockBehaviour.Properties.of().mapColor(MapColor.NONE).strength(1.2F).sound(SoundType.STONE).noOcclusion(), unionShape(boxes), solid, mode, sit), pack)); }
     private static void regLamp(String name, float[][] floorB, float[][] wallB, int light, int pack){ final int lv=light; place(name, new LampBlock(BlockBehaviour.Properties.of().mapColor(MapColor.NONE).strength(0.6F).sound(SoundType.LANTERN).noOcclusion().lightLevel(s -> s.getValue(LampBlock.LIT) ? lv : 0), unionShape(floorB), unionShape(wallB)), pack); }
-    private static void regPot(String name, float[][] floorB, float[][] wallB, float[][] ceilB, boolean hasFloor, boolean hasCeiling, boolean wallOpposite, int light, int pack){
+    private static void regPot(String name, float[][] floorB, float[][] wallB, float[][] ceilB, boolean hasFloor, boolean hasCeiling, boolean wallOpposite, boolean solid, int light, int pack){
         BlockBehaviour.Properties p = BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).strength(0.4F).sound(SoundType.AZALEA).noOcclusion();
         if (light > 0) { final int lv = light; p.lightLevel(s -> lv); }
-        place(name, new PotBlock(p, unionShape(floorB), unionShape(wallB), unionShape(ceilB), hasFloor, hasCeiling, wallOpposite), pack);
+        place(name, new PotBlock(p, unionShape(floorB), unionShape(wallB), unionShape(ceilB), hasFloor, hasCeiling, wallOpposite, solid), pack);
     }
     private static void regBed(String name, float[][] boxes, boolean solid, int pack){
         Block b = new BedOverlayBlock(wood(0), unionShape(boxes), solid);
+        Registry.register(BuiltInRegistries.BLOCK, id(name), b);
+        Registry.register(BuiltInRegistries.ITEM, id(name), new BedDecoItem(b, new Item.Properties()));
+        ALL.add(b); PACKS[pack].add(b);
+    }
+    private static void regBedCover(String name, float[][] boxes, boolean wide, int pack){
+        Block b = new BedCoverBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOL).strength(0.8F)
+            .sound(SoundType.WOOL).noOcclusion(), unionShape(boxes), wide);
         Registry.register(BuiltInRegistries.BLOCK, id(name), b);
         Registry.register(BuiltInRegistries.ITEM, id(name), new BedDecoItem(b, new Item.Properties()));
         ALL.add(b); PACKS[pack].add(b);
@@ -118,7 +125,7 @@ public final class ModBlocks {
     }
     private static void regStorageM(String name, float[][] boxes, boolean solid, int mode, int pack, boolean sit){ STORAGES.add(place(name, new MirroredStorageBlock(wood(0), unionShape(boxes), solid, mode, sit), pack)); }
     private static void regStackStorage(String name, float[][] upperBoxes, float[][] lowerBoxes, boolean solid, int mode, int pack, boolean sit){ STORAGES.add(place(name, new StackDrawerBlock(wood(0), unionShape(upperBoxes), unionShape(lowerBoxes), solid, mode, sit), pack)); }
-    private static void regOverlay(String name, int pack){ place(name, new OverlayBlock(BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).strength(0.4F).sound(SoundType.AZALEA_LEAVES).noOcclusion()), pack); }
+    private static void regOverlay(String name, int light, int pack){ place(name, new OverlayBlock(BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).strength(0.4F).sound(SoundType.AZALEA_LEAVES).noOcclusion().lightLevel(s -> light), name.endsWith("_fence")), pack); }
     private static void regSign(String name, float[][] boxes, int pack){ place(name, new FramedSignBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.2F).sound(SoundType.WOOD).noOcclusion(), unionShape(boxes)), pack); }
     public static final java.util.List<Item> EXTRA_ITEMS = new java.util.ArrayList<>();
     public static java.util.function.Supplier<Item> SIGN_BRACKET, SIGN_FRAME;
@@ -213,6 +220,17 @@ public final class ModBlocks {
     private static float[][] secondaryBoxes(ModelPipeline.Result models, String name){
         float[][] bx = modelBoxes(models, name);
         return bx != null ? bx : new float[0][];   // empty -> Shapes.block()
+    }
+
+    /** Turns boxes clockwise like a blockstate "y", for models whose blockstate carries a fixed yaw. */
+    private static float[][] turnBoxes(float[][] boxes, int yaw){
+        if (boxes == null) return null;
+        for (int t = 0; t < yaw / 90; t++)
+            for (int i = 0; i < boxes.length; i++) {
+                float[] b = boxes[i];
+                boxes[i] = new float[]{ 16 - b[5], b[1], b[0], 16 - b[2], b[4], b[3] };
+            }
+        return boxes;
     }
 
     /** Parses [[x0,y0,z0,x1,y1,z1],...] from the manifest (shelf slot boxes, model px). */
@@ -373,7 +391,7 @@ public final class ModBlocks {
                         ? new float[][]{{0f,0f,7f,16f,16f,8f}}     // py:1251
                         : new float[][]{{0f,0f,0f,16f,16f,1f}};    // py:1252
             } else {
-                bx = modelBoxes(models, b.id);
+                bx = turnBoxes(modelBoxes(models, b.id), b.yaw);
             }
 
             int before = ALL.size();
@@ -417,7 +435,7 @@ public final class ModBlocks {
                 case "water" -> regWater(b.id, bx, b.solid, b.mode, pk, b.sit);
                 case "toggle" -> regToggle(b.id, pk);
                 case "frame" -> regFrame(b.id, pk);
-                case "overlay" -> regOverlay(b.id, pk);
+                case "overlay" -> regOverlay(b.id, b.light, pk);
                 // rack: the pipeline's rack job emits a model named exactly b.id (:888-890),
                 // so the generic models[b.id] availability check above already gates it
                 case "rack" -> regRack(b.id, pk);
@@ -431,6 +449,8 @@ public final class ModBlocks {
                 // state, so the converted model's own boxes are NOT used as a shape
                 case "clothoverlay" -> regClothOverlay(b.id, pk);
                 case "bed" -> regBed(b.id, bx, b.solid, pk);
+                // blankets modelled around one bed / two beds
+                case "bedcover", "bedcover2" -> regBedCover(b.id, bx, "bedcover2".equals(b.kind), pk);
                 case "lamp" -> {
                     // wall shape comes from the mount-fixed model when one was derived
                     // (generate_all.py:1488-1531, "_wallm"); default light 14 (:1862)
@@ -455,10 +475,10 @@ public final class ModBlocks {
                     String ceilModel  = hasTop ? b.id + "_top" : (hasFloor ? b.id : wallModel);
                     String floorModel = hasFloor ? b.id : wallModel;
                     regPot(b.id,
-                           secondaryBoxes(models, floorModel),
-                           secondaryBoxes(models, wallModel),
-                           secondaryBoxes(models, ceilModel),
-                           hasFloor, hasTop, wallOpp, light, pk);
+                           floorModel.equals(b.id) ? bx : secondaryBoxes(models, floorModel),
+                           wallModel.equals(b.id) ? bx : secondaryBoxes(models, wallModel),
+                           ceilModel.equals(b.id) ? bx : secondaryBoxes(models, ceilModel),
+                           hasFloor, hasTop, wallOpp, cfgBool(cfg, "solid"), light, pk);
                 }
                 // "sofa", "table" and "multi" are handled ABOVE the generic model check (they
                 // have no plain b.id model); "pane" has no manifest entries yet but the dispatch

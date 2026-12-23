@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"mizunodeco:block/bay_purple_bay_window_left"},"facing=east":{"model":"mizunodeco:block/bay_purple_bay_window_left","y":90},"facing=south":{"model":"mizunodeco:block/bay_purple_bay_window_left","y":180},"facing=west":{"model":"mizunodeco:block/bay_purple_bay_window_left","y":270}}}

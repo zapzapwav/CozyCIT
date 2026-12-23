@@ -32,6 +32,7 @@ import net.minecraft.world.phys.BlockHitResult;
  * hasCeiling=false-> no hanging form: clicks on bottom faces fall back to floor (or wall).
  * wallOpposite    -> the wall model faces INTO the wall (the no-flip authoring convention:
  *                    tulips/leather/bowls/pennants); otherwise it faces the player (flip).
+ * solid          -> the floor and wall forms block movement (planters, window boxes).
  */
 public class PotBlock extends Block implements CitUseCompat {
     public static final EnumProperty<AttachFace> FACE = BlockStateProperties.ATTACH_FACE;
@@ -41,13 +42,15 @@ public class PotBlock extends Block implements CitUseCompat {
     private final boolean hasFloor;
     private final boolean hasCeiling;
     private final boolean wallOpposite;
+    private final boolean solid;
 
     public PotBlock(Properties props, VoxelShape floorShape, VoxelShape wallShape, VoxelShape ceilingShape,
-                    boolean hasFloor, boolean hasCeiling, boolean wallOpposite) {
+                    boolean hasFloor, boolean hasCeiling, boolean wallOpposite, boolean solid) {
         super(props);
         this.hasFloor = hasFloor;
         this.hasCeiling = hasCeiling;
         this.wallOpposite = wallOpposite;
+        this.solid = solid;
         registerDefaultState(this.stateDefinition.any()
                 .setValue(FACE, hasFloor ? AttachFace.FLOOR : AttachFace.WALL)
                 .setValue(FACING, Direction.NORTH));
@@ -84,7 +87,7 @@ public class PotBlock extends Block implements CitUseCompat {
 
     @Override
     public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-        return Shapes.empty();
+        return solid && state.getValue(FACE) != AttachFace.CEILING ? getShape(state, level, pos, ctx) : Shapes.empty();
     }
 
     @Override

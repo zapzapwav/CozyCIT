@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -171,6 +172,16 @@ public final class ModelPipeline {
                     ti.relset.add(rel);
                     ti.baseidx.putIfAbsent(rel.substring(rel.lastIndexOf('/') + 1), rel);
                 }
+                // Some packs keep their custom pngs NEXT TO the models inside cit/ and refer to
+                // them as "./name" (ferncraft does). Index those too, after the textures tree so
+                // a real textures/ entry still wins, or every such reference falls through to a
+                // vanilla path that does not exist and the block renders untextured.
+                for (String path : pf.citFiles.keySet()) {
+                    if (!path.endsWith(".png")) continue;
+                    String rel = path.substring(0, path.length() - 4);
+                    ti.relset.add(rel);
+                    ti.baseidx.putIfAbsent(rel.substring(rel.lastIndexOf('/') + 1), rel);
+                }
                 texIdx.put(packKey, ti);
             }
         }
@@ -202,6 +213,15 @@ public final class ModelPipeline {
                     if (!path.endsWith(".png")) continue;
                     BufferedImage im = ModelOps.readPng(en.getValue());
                     if (ModelOps.hasPartialAlpha(im)) {
+                        String rel = path.substring(0, path.length() - 4);
+                        translucentNames.add(sanitizeTex(prefix + rel.replace("/", "__")));
+                    }
+                }
+                // pngs kept next to the models (ferncraft, freshcit), indexed the same way
+                for (Map.Entry<String, byte[]> en : pf.citFiles.entrySet()) {
+                    String path = en.getKey();
+                    if (!path.endsWith(".png")) continue;
+                    if (ModelOps.hasPartialAlpha(ModelOps.readPng(en.getValue()))) {
                         String rel = path.substring(0, path.length() - 4);
                         translucentNames.add(sanitizeTex(prefix + rel.replace("/", "__")));
                     }
@@ -252,8 +272,27 @@ public final class ModelPipeline {
         }
         r.elements = (m.has("elements") && m.get("elements").isJsonArray())
                 ? m.getAsJsonArray("elements") : base.elements; // first non-null elements wins
+        if ("breeze".equals(packKey) && r.elements != null) r.elements = withoutTablePlate(r.elements, r.textures);
         cache.put(name, r);
         return r;
+    }
+
+    /** Drops the plate right under the metal table's lattice top; port of generate_all.py is_table_plate. */
+    private static JsonArray withoutTablePlate(JsonArray elements, JsonObject textures) {
+        JsonArray kept = new JsonArray();
+        for (JsonElement je : elements) {
+            JsonElement faces = je.getAsJsonObject().get("faces");
+            boolean plate = false;
+            if (faces != null && faces.isJsonObject()) {
+                for (Map.Entry<String, JsonElement> f : faces.getAsJsonObject().entrySet()) {
+                    String ref = asStr(f.getValue().getAsJsonObject().get("texture"));
+                    String tex = ref == null ? null : asStr(textures.get(ref.startsWith("#") ? ref.substring(1) : ref));
+                    if (tex != null && tex.contains("metal table bottom")) plate = true;
+                }
+            }
+            if (!plate) kept.add(je);
+        }
+        return kept;
     }
 
     /** port of generate_all.py:548-554 rewrite_tex_mizuno. */
@@ -266,6 +305,11 @@ public final class ModelPipeline {
         if (s.contains("/")) return new JsonPrimitive("minecraft:" + s);
         return new JsonPrimitive(MODID + ":block/" + sanitizeTex(s));
     }
+
+    /** Refs to a sister pack's textures that the pack does not ship itself -> the vanilla equivalent. */
+    private static final Map<String, String> TEX_ALIAS = Map.of(
+            "block/logs/oak", "block/oak_log", "block/logs/spruce", "block/spruce_log",
+            "block/stone_bricks_stair", "block/stone_bricks");
 
     /**
      * port of generate_all.py:556-569 rewrite_tex_texdir — refs point into the SAME pack's
@@ -289,6 +333,7 @@ public final class ModelPipeline {
             copyCustom(pk.key, relpath, mangled);
             return new JsonPrimitive(MODID + ":block/" + mangled);
         }
+        s = TEX_ALIAS.getOrDefault(s, s);
         // vanilla (:568-569 — note texdir bare names go to minecraft:block/, unlike mizuno)
         return new JsonPrimitive(s.contains("/") ? "minecraft:" + s : "minecraft:block/" + s);
     }
@@ -307,9 +352,11 @@ public final class ModelPipeline {
         CitScanner.PackFiles pf = scan.byPack.get(packKey);
         if (pf == null) return;
         byte[] src = pf.texFiles.get(relpath + ".png");
+        if (src == null) src = pf.citFiles.get(relpath + ".png");  // cit-local custom textures
         if (src == null) return; // Python: os.path.exists guard (:541-542)
         out.files.put("textures/block/" + mangled + ".png", ModelOps.ensurePng(src, mangled));
         byte[] meta = pf.texFiles.get(relpath + ".png.mcmeta");
+        if (meta == null) meta = pf.citFiles.get(relpath + ".png.mcmeta");
         if (meta != null) out.files.put("textures/block/" + mangled + ".png.mcmeta", meta);
     }
 
@@ -321,6 +368,8 @@ public final class ModelPipeline {
                     && translucentNames.contains(v.substring(v.indexOf('/') + 1))) {
                 return "minecraft:translucent";
             }
+            // vanilla coloured glass (bay windows): see-through, but not one of the packs' own files
+            if (v != null && v.endsWith("_stained_glass")) return "minecraft:translucent";
         }
         return "minecraft:cutout";
     }
@@ -337,6 +386,8 @@ public final class ModelPipeline {
         switch (job.type) {
             case "sofaPart":
                 return convertSofaPart(job, pf);
+            case "couch":
+                return convertCouch(job, pf);
             case "screen":
                 return convertScreen(job, pf);
             case "rack":
@@ -441,6 +492,8 @@ public final class ModelPipeline {
         if (synth != job.synth) { // pack-version drift diagnostic (behaviour follows the pack, like the generator)
             Log.warn("synth mismatch for " + bid + ": manifest=" + job.synth + " pack=" + synth);
         }
+        if (job.scale != null && !synth) ModelOps.scaleElements(elements, job.scale);
+        if (job.tilt != 0 && !synth) ModelOps.tiltElements(elements, job.tilt);
         if (synth) { // :805-806 — flat sprites ignore all placement transforms
             mode = 0;
             exDx = exDy = exDz = 0;
@@ -822,6 +875,106 @@ public final class ModelPipeline {
         m.add("elements", pr.elements);
         m.add("display", fl.display.size() > 0 ? fl.display.deepCopy() : STD_DISPLAY.deepCopy());
         out.models.put(job.out, m);
+        return true;
+    }
+
+    /**
+     * port of generate_all.py couch_parts — freshcit couches come as left/middle/right only, each
+     * [seat, back, arm?]. Emits the five connecting-sofa parts; the stand-alone one and the corner
+     * are put together from those pieces.
+     */
+    private boolean convertCouch(Manifest.ModelJob job, CitScanner.PackFiles packFiles) {
+        List<JsonArray> parts = new ArrayList<>();
+        JsonObject tex = null, display = null;
+        for (String prop : job.props) {
+            String text = packFiles.propsByName.get(prop);
+            String model = text != null ? ModelOps.parseProps(text).get("model") : null;
+            Flat fl = model == null ? new Flat() : resolve(job.pack,
+                    model.substring(model.lastIndexOf('/') + 1).replace(".json", ""), new HashSet<>());
+            int need = prop.endsWith("_middle") ? 2 : 3;
+            if (fl.textures.size() == 0 || fl.elements == null || fl.elements.size() < need) {
+                Log.warn("couch part " + prop + " missing or changed - skipping " + job.out);
+                return false;
+            }
+            Prep pr = prepare(job.pack, fl);
+            parts.add(pr.elements);
+            if (tex == null) { tex = pr.textures; display = fl.display; }
+        }
+        if (!tex.has("particle")) {
+            String part = null;
+            for (Map.Entry<String, JsonElement> en : tex.entrySet()) {
+                String v = asStr(en.getValue());
+                if (v != null && !v.startsWith("#")) { part = v; break; }
+            }
+            tex.addProperty("particle", part != null ? part : "minecraft:block/oak_planks");
+        }
+        JsonArray left = parts.get(0), middle = parts.get(1), right = parts.get(2);
+        // stand-alone: both arms, the back narrowed to what the two end pieces have in common
+        JsonArray single = new JsonArray();
+        JsonObject back = left.get(1).getAsJsonObject().deepCopy();
+        sd(back.getAsJsonArray("from"), 0, gd(right.get(1).getAsJsonObject().getAsJsonArray("from"), 0));
+        single.add(left.get(0).deepCopy());
+        single.add(back);
+        single.add(left.get(2).deepCopy());
+        single.add(right.get(2).deepCopy());
+        // corner: the middle piece plus its own back turned a quarter to run down the west side
+        JsonObject seat = middle.get(0).getAsJsonObject().deepCopy();
+        JsonObject rear = middle.get(1).getAsJsonObject().deepCopy();
+        JsonArray f = rear.getAsJsonArray("from"), t = rear.getAsJsonArray("to");
+        JsonObject side = rear.deepCopy();
+        side.remove("rotation");
+        side.add("from", ModelOps.arr(16 - gd(t, 2), gd(f, 1), gd(f, 0)));
+        side.add("to", ModelOps.arr(16 - gd(f, 2), gd(t, 1), gd(t, 0)));
+        Map<String, String> turn = Map.of("south", "west", "west", "north", "north", "east", "east", "south");
+        JsonObject faces = new JsonObject();
+        for (Map.Entry<String, JsonElement> en : side.getAsJsonObject("faces").entrySet()) {
+            JsonObject fc = en.getValue().getAsJsonObject();
+            int add = en.getKey().equals("up") ? 90 : en.getKey().equals("down") ? 270 : 0;
+            if (add != 0) {
+                fc.addProperty("rotation", ((fc.has("rotation") ? fc.get("rotation").getAsInt() : 0) + add) % 360);
+            }
+            faces.add(turn.getOrDefault(en.getKey(), en.getKey()), fc);
+        }
+        side.add("faces", faces);
+        ModelOps.cropElement(side, 2, 0, gd(f, 2));
+        // the two arms' overhangs cross in the inner corner: a patch of plain cushion lies over them
+        JsonObject patch = seat.deepCopy();
+        double front = gd(seat.getAsJsonArray("from"), 2);
+        ModelOps.cropElement(patch, 0, 6, 6 - front);
+        ModelOps.cropElement(patch, 2, 3, 3 - front);
+        patch.add("from", ModelOps.arr(16, gd(seat.getAsJsonArray("to"), 1) - 1, front));
+        patch.add("to", ModelOps.arr(16 - front, gd(seat.getAsJsonArray("to"), 1) + 0.05, 0));
+        JsonObject top = new JsonObject();
+        if (patch.getAsJsonObject("faces").has("up")) top.add("up", patch.getAsJsonObject("faces").get("up"));
+        patch.add("faces", top);
+        ModelOps.cropElement(seat, 2, 0, gd(seat.getAsJsonArray("to"), 2));
+        for (JsonObject e : List.of(seat, rear)) {
+            ModelOps.cropElement(e, 0, gd(e.getAsJsonArray("from"), 0), 16);
+            sd(e.getAsJsonArray("from"), 0, gd(side.getAsJsonArray("from"), 0));
+        }
+        JsonArray corner = new JsonArray();
+        for (JsonObject e : List.of(seat, rear, side, patch)) corner.add(e);
+        // straight joints: seat and back end at the cell border instead of inside the neighbour
+        for (int i = 0; i < 2; i++) {
+            JsonObject l = left.get(i).getAsJsonObject(), m = middle.get(i).getAsJsonObject(),
+                       r = right.get(i).getAsJsonObject();
+            ModelOps.cropElement(l, 0, 0, gd(l.getAsJsonArray("to"), 0));
+            ModelOps.cropElement(m, 0, 0, 16);
+            ModelOps.cropElement(r, 0, gd(r.getAsJsonArray("from"), 0), 16);
+        }
+
+        Map<String, JsonArray> roles = new LinkedHashMap<>();
+        roles.put("s", single); roles.put("l", left); roles.put("m", middle);
+        roles.put("r", right); roles.put("c", corner);
+        for (Map.Entry<String, JsonArray> r : roles.entrySet()) {
+            JsonObject m = new JsonObject();
+            m.addProperty("render_type", renderTypeFor(tex));
+            m.addProperty("ambientocclusion", false);
+            m.add("textures", tex.deepCopy());
+            m.add("elements", r.getValue());
+            m.add("display", display.size() > 0 ? display.deepCopy() : STD_DISPLAY.deepCopy());
+            out.models.put(job.out + "_" + r.getKey(), m);
+        }
         return true;
     }
 

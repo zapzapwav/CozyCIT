@@ -38,6 +38,7 @@ public final class Manifest {
         public boolean solid, sit;
         public int mode, light, multi, frame, rack, toggle;
         public int pack;   // index into packs list
+        public int yaw;    // fixed blockstate yaw of a turned model (hitbox turns with it)
     }
 
     /** One block-model conversion job (pre-merge; includes merged-away variant models). */
@@ -47,6 +48,9 @@ public final class Manifest {
         public String pack = "mizuno";   // pack key the source properties belong to
         public boolean synth, xrot, xrotup, bury, leavesBack, frame, tradesign;
         public int mode, segs;
+        public double[] scale;           // life-size factor for models a frame shows enlarged
+        public double tilt;              // whole-piece lean about X (braces)
+        public List<String> props;       // couch: the left/middle/right properties
         public double exDx, exDy, exDz;  // baked static behavior offsets (addon packs)
     }
 
@@ -124,6 +128,7 @@ public final class Manifest {
                 b.rack = o.get("rack").getAsInt();
                 b.toggle = o.get("toggle").getAsInt();
                 b.pack = o.has("pack") ? o.get("pack").getAsInt() : 0;
+                b.yaw = o.has("yaw") ? o.get("yaw").getAsInt() : 0;
                 m.blocks.add(b);
                 m.byId.put(b.id, b);
             }
@@ -147,6 +152,15 @@ public final class Manifest {
                 j.exDx = o.has("exDx") ? o.get("exDx").getAsDouble() : 0.0;
                 j.exDy = o.has("exDy") ? o.get("exDy").getAsDouble() : 0.0;
                 j.exDz = o.has("exDz") ? o.get("exDz").getAsDouble() : 0.0;
+                if (o.has("scale")) {
+                    JsonArray sc = o.getAsJsonArray("scale");
+                    j.scale = new double[]{sc.get(0).getAsDouble(), sc.get(1).getAsDouble(), sc.get(2).getAsDouble()};
+                }
+                j.tilt = o.has("tilt") ? o.get("tilt").getAsDouble() : 0.0;
+                if (o.has("props")) {
+                    j.props = new ArrayList<>();
+                    for (JsonElement q : o.getAsJsonArray("props")) j.props.add(q.getAsString());
+                }
                 m.modelJobs.add(j);
             }
             fill(m.lampBases, root.getAsJsonArray("lampBases"));

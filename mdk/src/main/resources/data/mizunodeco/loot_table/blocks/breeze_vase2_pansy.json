@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"mizunodeco:breeze_vase2_pansy"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

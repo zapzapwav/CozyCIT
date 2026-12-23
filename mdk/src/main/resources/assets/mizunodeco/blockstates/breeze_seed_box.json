@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"mizunodeco:block/breeze_seed_box"},"facing=east":{"model":"mizunodeco:block/breeze_seed_box","y":90},"facing=south":{"model":"mizunodeco:block/breeze_seed_box","y":180},"facing=west":{"model":"mizunodeco:block/breeze_seed_box","y":270}}}

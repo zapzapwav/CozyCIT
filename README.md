@@ -33,8 +33,13 @@ Support is per-pack: each one is analysed and tuned by hand, so a pack works onl
 | [maeflowers' CIT Pack](https://maeflowersmc.wixsite.com/minecraft) | maeflowers |
 | [Erstwhile CIT](https://erstwhilemc.carrd.co/) | KaoMC |
 | [Marcraft CIT](https://www.planetminecraft.com/texture-pack/marcraft-cit-v1-0-5699924/) | marmc |
+| [Ferncraft](https://ferncraft.carrd.co/) | fernview |
+| [Fresh CIT](https://www.curseforge.com/minecraft/texture-packs/fresh-cit) | FreshLX |
+| [PGB's Granny's Corner](https://www.planetminecraft.com/texture-pack/pgb-s-granny-s-corner-cit-pack/) | pinkgummi |
+| [PGB's Garden Breeze](https://www.planetminecraft.com/texture-pack/pbg-s-garden-breeze-cit-pack/) | pinkgummi |
+| [Bay CITs](https://www.planetminecraft.com/texture-pack/bay-window-cits/) | JcAc101 |
 
-With all of them installed you get 2,190+ furniture blocks. Download packs from the official pages above, never from re-uploads — the authors see nothing from those.
+With all of them installed you get 3,100+ furniture blocks. Download packs from the official pages above, never from re-uploads — the authors see nothing from those.
 
 Packs are never redistributed, and support is removed at a pack author's request.
 

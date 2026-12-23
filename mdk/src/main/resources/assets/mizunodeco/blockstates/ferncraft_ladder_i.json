@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"mizunodeco:block/ferncraft_ladder_i"},"facing=east":{"model":"mizunodeco:block/ferncraft_ladder_i","y":90},"facing=south":{"model":"mizunodeco:block/ferncraft_ladder_i","y":180},"facing=west":{"model":"mizunodeco:block/ferncraft_ladder_i","y":270}}}

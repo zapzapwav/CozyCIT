@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"mizunodeco:granny_embroidery_bird5"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

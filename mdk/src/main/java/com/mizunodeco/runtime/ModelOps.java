@@ -102,6 +102,67 @@ public final class ModelOps {
         return new double[]{a[0], a[1], a[2], b[0], b[1], b[2]};
     }
 
+    /** generate_all.py FACE_ST: axis and sign of a face's texture run, {s axis, s sign, t axis, t sign}. */
+    private static final Map<String, int[]> FACE_ST = Map.of(
+            "up", new int[]{0, 1, 2, 1}, "down", new int[]{0, 1, 2, -1},
+            "north", new int[]{0, -1, 1, -1}, "south", new int[]{0, 1, 1, -1},
+            "west", new int[]{2, 1, 1, -1}, "east", new int[]{2, -1, 1, -1});
+
+    /** port of generate_all.py crop_element: cut to lo..hi along one axis, cropping the texture. */
+    public static void cropElement(JsonObject e, int axis, double lo, double hi) {
+        JsonArray from = e.getAsJsonArray("from"), to = e.getAsJsonArray("to");
+        double f = gd(from, axis), t = gd(to, axis);
+        double a = (lo - f) / (t - f), b = (hi - f) / (t - f);
+        for (Map.Entry<String, JsonElement> en : e.getAsJsonObject("faces").entrySet()) {
+            JsonObject fc = en.getValue().getAsJsonObject();
+            int[] run = FACE_ST.get(en.getKey());
+            if (run == null || !fc.has("uv")) continue;
+            int rot = fc.has("rotation") ? fc.get("rotation").getAsInt() : 0;
+            JsonArray uv = fc.getAsJsonArray("uv");
+            for (int st = 0; st < 2; st++) {
+                if (run[st * 2] != axis) continue;
+                boolean fwd = run[st * 2 + 1] > 0;
+                double p = fwd ? a : 1 - b, q = fwd ? b : 1 - a;
+                int i = rot % 180 == 0 ? st : 1 - st;
+                if (rot == 180 || (rot == 90 && st == 0) || (rot == 270 && st == 1)) {
+                    double o = p; p = 1 - q; q = 1 - o;
+                }
+                double u0 = gd(uv, i), u1 = gd(uv, i + 2);
+                sd(uv, i, round4(u0 + (u1 - u0) * p));
+                sd(uv, i + 2, round4(u0 + (u1 - u0) * q));
+            }
+        }
+        sd(from, axis, lo);
+        sd(to, axis, hi);
+    }
+
+    /** port of generate_all.py scale_elements — scales from/to and rotation.origin about the cell's floor centre. */
+    public static void scaleElements(JsonArray elements, double[] s) {
+        for (JsonElement je : elements) {
+            JsonObject e = je.getAsJsonObject();
+            for (String k : new String[]{"from", "to"}) {
+                if (e.has(k)) e.add(k, scaled(e.getAsJsonArray(k), s));
+            }
+            JsonObject r = e.has("rotation") ? e.getAsJsonObject("rotation") : null;
+            if (r != null && r.has("origin")) r.add("origin", scaled(r.getAsJsonArray("origin"), s));
+        }
+    }
+
+    private static JsonArray scaled(JsonArray p, double[] s) {
+        return arr(round4((gd(p, 0) - 8) * s[0] + 8), round4(gd(p, 1) * s[1]), round4((gd(p, 2) - 8) * s[2] + 8));
+    }
+
+    /** port of generate_all.py tilt_elements — leans a straight piece as a whole about the X axis. */
+    public static void tiltElements(JsonArray elements, double angle) {
+        for (JsonElement je : elements) {
+            JsonObject r = new JsonObject();
+            r.addProperty("angle", angle);
+            r.addProperty("axis", "x");
+            r.add("origin", arr(8, 8, 8));
+            je.getAsJsonObject().add("rotation", r);
+        }
+    }
+
     /** port of generate_all.py:316-321 shift_elements — shifts from/to AND rotation.origin (no rounding). */
     public static void shiftElements(JsonArray elements, double dx, double dy, double dz) {
         for (JsonElement je : elements) {

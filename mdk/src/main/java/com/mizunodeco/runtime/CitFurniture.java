@@ -57,6 +57,7 @@ public final class CitFurniture {
         }
         ModelPipeline.Result result = ModelPipeline.run(mf, scan);
         ItemModels.emit(mf, result);
+        IconFit.apply(mf, result);
         ModBlocks.initRuntime(mf, result);
         generated = result.files;
         Log.info("runtime conversion complete: " + generated.size() + " generated client files");

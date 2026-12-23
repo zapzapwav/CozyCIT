@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"mizunodeco:fresh_jungle_retaining_1"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

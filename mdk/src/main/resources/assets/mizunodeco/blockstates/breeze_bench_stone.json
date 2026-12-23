@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"mizunodeco:block/breeze_bench_stone"},"facing=east":{"model":"mizunodeco:block/breeze_bench_stone","y":90},"facing=south":{"model":"mizunodeco:block/breeze_bench_stone","y":180},"facing=west":{"model":"mizunodeco:block/breeze_bench_stone","y":270}}}

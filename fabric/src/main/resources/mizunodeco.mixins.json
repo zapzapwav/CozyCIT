@@ -6,6 +6,7 @@
   "client": [
     "client.BlockElementDeserializerMixin",
     "client.BedRendererMixin",
+    "client.SpriteContentsMixin",
     "client.PackRepositoryMixin"
   ],
   "injectors": {

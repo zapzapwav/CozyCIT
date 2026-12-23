@@ -27,6 +27,7 @@ public final class ItemModels {
             // screens: no plain "out" model exists (only _seg0..N-1) and the item is the _seg0
             // parent emitted by the multi rule below (generate_all.py:848-849)
             if ("screen".equals(job.type)) continue;
+            if ("couch".equals(job.type)) continue;   // a sofa family: item comes from its "s" part below
             boolean signItem = mf.signOverlayItems() != null && mf.signOverlayItems().has(out);
             if (!mf.byId.containsKey(out) && !signItem) continue;   // merged-away variants: no item
             JsonObject bm = r.models.get(out);

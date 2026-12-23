@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"mizunodeco:block/bay_pendantlight5"},"facing=east":{"model":"mizunodeco:block/bay_pendantlight5","y":90},"facing=south":{"model":"mizunodeco:block/bay_pendantlight5","y":180},"facing=west":{"model":"mizunodeco:block/bay_pendantlight5","y":270}}}
