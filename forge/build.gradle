@@ -70,6 +70,9 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
+// The mixin refmap isn't a declared output of compileJava, so a build-cache hit would leave it out of the jar.
+tasks.named('compileJava') { outputs.cacheIf { false } }
+
 tasks.named('processResources', ProcessResources).configure {
     var replaceProperties = [
             minecraft_version: minecraft_version,
