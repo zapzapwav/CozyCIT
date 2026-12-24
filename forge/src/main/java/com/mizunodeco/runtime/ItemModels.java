@@ -1,6 +1,7 @@
 package com.mizunodeco.runtime;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
@@ -67,7 +68,7 @@ public final class ItemModels {
             n++;
         }
         // invisible full-cube collision helper for multi-cell furniture (ours, trivial)
-        r.files.put("models/block/wide_filler.json", "{}".getBytes(StandardCharsets.UTF_8));
+        r.files.put("models/block/wide_filler.json", "{\"textures\":{\"particle\":\"minecraft:block/oak_planks\"}}".getBytes(StandardCharsets.UTF_8));
         r.files.put("models/block/shelf_top.json", "{}".getBytes(StandardCharsets.UTF_8));
         r.files.put("models/block/blanket_layer.json", "{}".getBytes(StandardCharsets.UTF_8));
         // erstwhile picture frames are plain items (no block def) but still need item models
@@ -145,6 +146,10 @@ public final class ItemModels {
                     JsonObject rot = el.has("rotation") && el.get("rotation").isJsonObject()
                             ? el.getAsJsonObject("rotation") : null;
                     if (rot != null && rot.has("origin")) tf(rot.getAsJsonArray("origin"), s, cx, cy, cz);
+                    if (el.has("faces")) for (Map.Entry<String, JsonElement> fe : el.getAsJsonObject("faces").entrySet()) {
+                        JsonObject f = fe.getValue().getAsJsonObject();   // the glass mark is for blocks only
+                        if (f.has("tintindex") && f.get("tintindex").getAsInt() == ModelPipeline.GLASS_TINT) f.remove("tintindex");
+                    }
                 }
                 JsonObject tex = textures != null ? textures.deepCopy() : new JsonObject();  // :348 dict(textures or {})
                 if (!tex.has("particle")) {

@@ -1,20 +1,30 @@
 package com.mizunodeco.client;
 
 import com.mizunodeco.DecoBlock;
+import com.mizunodeco.runtime.ModelPipeline;
 
+import net.fabricmc.fabric.api.renderer.v1.RendererAccess;
+import net.fabricmc.fabric.api.renderer.v1.material.BlendMode;
+import net.fabricmc.fabric.api.renderer.v1.material.MaterialFinder;
+import net.fabricmc.fabric.api.renderer.v1.material.RenderMaterial;
+import net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter;
+import net.fabricmc.fabric.api.renderer.v1.render.RenderContext;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
 import net.minecraft.client.renderer.block.model.ItemTransforms;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 
 /**
  * Rotates a block's baked quads by FINE * 22.5° around the cell's vertical axis (the vanilla-sign
@@ -24,7 +34,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * Implements the plain vanilla BakedModel interface (not ForwardingBakedModel) on purpose: Indigo
  * then treats it as a vanilla model and builds chunk geometry from THIS getQuads, so the rotation
- * is never bypassed. The rotation matches blockstate y-rotation semantics: positive = clockwise
+ * is never bypassed (blocks with glass faces emit these same quads themselves). The rotation matches blockstate y-rotation semantics: positive = clockwise
  * seen from above.
  */
 public class FineRotatedModel implements BakedModel {
@@ -32,7 +42,30 @@ public class FineRotatedModel implements BakedModel {
     private final BakedModel delegate;
     private final Map<BlockState, List<BakedQuad>> cache = new ConcurrentHashMap<>();
 
-    public FineRotatedModel(BakedModel delegate) { this.delegate = delegate; }
+    /** The block has glass faces (marked by ModelPipeline.glassPass). */
+    private final boolean glass;
+
+    public FineRotatedModel(BakedModel delegate, boolean glass) { this.delegate = delegate; this.glass = glass; }
+
+    private static final Direction[] SIDES = { null, Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST };
+
+    // ---- blocks with glass: only the glass itself goes to the translucent layer, which shader
+    // packs draw like water. Layers are per block on Fabric, so this needs the renderer API; all
+    // other blocks, and games without a renderer for it, stay with the plain getQuads below.
+
+    @Override
+    public boolean isVanillaAdapter() { return !glass || RendererAccess.INSTANCE.getRenderer() == null; }
+
+    @Override
+    public void emitBlockQuads(BlockAndTintGetter level, BlockState state, BlockPos pos, Supplier<RandomSource> random, RenderContext context) {
+        MaterialFinder finder = RendererAccess.INSTANCE.getRenderer().materialFinder();
+        RenderMaterial solid = finder.clear().blendMode(BlendMode.CUTOUT).find();
+        RenderMaterial clear = finder.clear().blendMode(BlendMode.TRANSLUCENT).find();
+        QuadEmitter emitter = context.getEmitter();
+        for (Direction side : SIDES)
+            for (BakedQuad q : getQuads(state, side, random.get()))
+                emitter.fromVanilla(q, q.getTintIndex() == ModelPipeline.GLASS_TINT ? clear : solid, side).emit();
+    }
 
     private static int fineOf(BlockState state) {
         return state != null && state.hasProperty(DecoBlock.FINE) ? state.getValue(DecoBlock.FINE) : 0;
@@ -45,8 +78,7 @@ public class FineRotatedModel implements BakedModel {
         return cache.computeIfAbsent(state, s -> {
             float angle = (float) Math.toRadians(22.5 * fineOf(s));
             List<BakedQuad> out = new ArrayList<>();
-            Direction[] sides = { null, Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST };
-            for (Direction d : sides) {
+            for (Direction d : SIDES) {
                 rand.setSeed(42L);
                 for (BakedQuad q : delegate.getQuads(s, d, rand)) out.add(rotateQuad(q, angle));
             }

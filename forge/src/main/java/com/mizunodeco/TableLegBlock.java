@@ -52,6 +52,11 @@ public class TableLegBlock extends DecoBlock {
     }
 
     @Override
+    VoxelShape bodyShape(BlockState state) {
+        return state.getValue(TOP) == Top.NONE ? super.bodyShape(state) : TOP_SLAB;
+    }
+
+    @Override
     public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         VoxelShape base = super.getCollisionShape(state, level, pos, ctx);
         return state.getValue(TOP) == Top.NONE ? base : Shapes.or(base, TOP_SLAB);

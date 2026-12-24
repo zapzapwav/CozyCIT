@@ -2757,9 +2757,7 @@
   "block.mizunodeco.breeze_hanging_plant1": "Hanging Plant 1",
   "block.mizunodeco.breeze_hanging_plant2": "Hanging Plant 2",
   "block.mizunodeco.breeze_hanging_poppy": "Hanging Poppy",
-  "block.mizunodeco.breeze_lantern_white_floor": "White Garden Lantern",
-  "block.mizunodeco.breeze_lantern_white_top": "White Hanging Lantern",
-  "block.mizunodeco.breeze_lantern_white_wall": "White Wall Lantern",
+  "block.mizunodeco.breeze_lantern_white_floor": "White Lantern",
   "block.mizunodeco.breeze_led_lights_block": "String Lights (Block)",
   "block.mizunodeco.breeze_led_lights_fence": "String Lights (Fence)",
   "block.mizunodeco.breeze_led_lights_log": "String Lights (Log)",
@@ -3180,6 +3178,8 @@
   "item.mizunodeco.erstwhile_spruce_planks_frame": "Spruce Planks Frame",
   "item.mizunodeco.erstwhile_warped_planks_frame": "Warped Planks Frame",
   "item.mizunodeco.erstwhile_white_concrete_frame": "White Concrete Frame",
+  "block.mizunodeco.breeze_lantern_white_wall": "White Wall Lantern",
+  "block.mizunodeco.breeze_lantern_white_top": "White Hanging Lantern",
   "itemGroup.mizunodeco": "Cozy CIT",
   "itemGroup.mizunodeco.mizuno": "Mizuno's 16 Craft",
   "itemGroup.mizunodeco.hanana": "Hananacraft Deco",
@@ -3193,6 +3193,8 @@
   "itemGroup.mizunodeco.granny": "Granny's Corner Deco",
   "itemGroup.mizunodeco.breeze": "Garden Breeze Deco",
   "itemGroup.mizunodeco.bay": "Bay CITs Deco",
+  "mizunodeco.hang.no_ceiling": "It needs a ceiling to hang from.",
+  "mizunodeco.hang.no_room": "It needs 3 free blocks below the ceiling.",
   "mizunodeco.nopacks.title": "[Cozy CIT] No supported furniture pack found.",
   "mizunodeco.nopacks.hint": "Put a supported CIT pack (Mizuno's 16 Craft and its CIT pack) into your resourcepacks folder, then restart the game. You don't need to enable it in the pack menu."
 }

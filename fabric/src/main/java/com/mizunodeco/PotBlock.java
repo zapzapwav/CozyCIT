@@ -30,7 +30,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  *                    tulips/leather/bowls/pennants); otherwise it faces the player (flip).
  * solid          -> the floor and wall forms block movement (planters, window boxes).
  */
-public class PotBlock extends Block {
+public class PotBlock extends Block implements Settle.Standing {
     public static final EnumProperty<AttachFace> FACE = BlockStateProperties.ATTACH_FACE;
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
 
@@ -57,6 +57,8 @@ public class PotBlock extends Block {
         put(AttachFace.WALL, wallShape);
         put(AttachFace.CEILING, ceilingShape);
     }
+
+    @Override public boolean stands(BlockState state) { return state.getValue(FACE) == AttachFace.FLOOR; }
 
     private void put(AttachFace face, VoxelShape north) {
         EnumMap<Direction, VoxelShape> m = new EnumMap<>(Direction.class);

@@ -97,22 +97,6 @@ public class ShelfBlock extends StorageBlock {
         return super.getShape(state, level, pos, ctx);   // physics keeps the model-accurate shape
     }
 
-    /** Same box rotation DecoBlock applies to its north shape (kept private there). */
-    private static VoxelShape rotate(VoxelShape shape, Direction dir) {
-        VoxelShape[] out = { Shapes.empty() };
-        shape.forAllBoxes((x0, y0, z0, x1, y1, z1) -> {
-            VoxelShape b;
-            switch (dir) {
-                case EAST  -> b = Shapes.box(1 - z1, y0, x0, 1 - z0, y1, x1);
-                case SOUTH -> b = Shapes.box(1 - x1, y0, 1 - z1, 1 - x0, y1, 1 - z0);
-                case WEST  -> b = Shapes.box(z0, y0, 1 - x1, z1, y1, 1 - x0);
-                default    -> b = Shapes.box(x0, y0, z0, x1, y1, z1);
-            }
-            out[0] = Shapes.or(out[0], b);
-        });
-        return out[0];
-    }
-
     // ---- slot picking ------------------------------------------------------------------------
 
     /** World hit -> north-local model px relative to the shelf base at {@code basePos}. */
@@ -175,8 +159,9 @@ public class ShelfBlock extends StorageBlock {
             level.setBlockEntity(fresh);
             level.sendBlockUpdated(pos, state, state, 3);
         }
+        placeParts(level, pos, state);
         BlockPos above = pos.above();
-        if (!(level.getBlockState(above).getBlock() instanceof ShelfTopBlock)
+        if (footprint() == null && !(level.getBlockState(above).getBlock() instanceof ShelfTopBlock)
                 && level.getBlockState(above).canBeReplaced() && !topShape(state).isEmpty()) {
             level.setBlock(above, ModBlocks.SHELF_TOP.get().defaultBlockState(), 3);
         }
@@ -253,7 +238,7 @@ public class ShelfBlock extends StorageBlock {
     @Override
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean moved) {
         super.onPlace(state, level, pos, oldState, moved);
-        if (!level.isClientSide && !oldState.is(this)) {
+        if (!level.isClientSide && !oldState.is(this) && footprint() == null) {
             BlockPos above = pos.above();
             if (level.getBlockState(above).canBeReplaced()) {
                 level.setBlock(above, ModBlocks.SHELF_TOP.get().defaultBlockState(), 3);

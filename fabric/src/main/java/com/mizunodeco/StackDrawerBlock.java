@@ -42,27 +42,16 @@ public class StackDrawerBlock extends StorageBlock {
         for (Direction d : Direction.Plane.HORIZONTAL) lowerShapes.put(d, rotate(lowerNorthShape, d));
     }
 
-    /** Same box rotation DecoBlock applies to its north shape (kept private there). */
-    private static VoxelShape rotate(VoxelShape shape, Direction dir) {
-        VoxelShape[] out = { Shapes.empty() };
-        shape.forAllBoxes((x0, y0, z0, x1, y1, z1) -> {
-            VoxelShape b;
-            switch (dir) {
-                case EAST  -> b = Shapes.box(1 - z1, y0, x0, 1 - z0, y1, x1);
-                case SOUTH -> b = Shapes.box(1 - x1, y0, 1 - z1, 1 - x0, y1, 1 - z0);
-                case WEST  -> b = Shapes.box(z0, y0, 1 - x1, z1, y1, 1 - x0);
-                default    -> b = Shapes.box(x0, y0, z0, x1, y1, z1);
-            }
-            out[0] = Shapes.or(out[0], b);
-        });
-        return out[0].isEmpty() ? Shapes.block() : out[0];
-    }
-
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         VoxelShape upper = super.getShape(state, level, pos, ctx);
         if (!state.getValue(DOUBLE)) return upper;
         return Shapes.or(upper, lowerShapes.getOrDefault(state.getValue(FACING), Shapes.block()));
+    }
+
+    @Override
+    VoxelShape bodyShape(BlockState state) {
+        return state.getValue(DOUBLE) ? Shapes.block() : super.bodyShape(state);
     }
 
     @Override

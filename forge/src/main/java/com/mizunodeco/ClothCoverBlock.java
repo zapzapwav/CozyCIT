@@ -38,7 +38,7 @@ public class ClothCoverBlock extends HorizontalDirectionalBlock implements Entit
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new ClothCoverBlockEntity(pos, state); }
 
     /** The stored covered state, or null when the BE is missing/empty (unloaded, mid-placement). */
-    private BlockState covered(BlockGetter level, BlockPos pos) {
+    BlockState covered(BlockGetter level, BlockPos pos) {
         if (level.getBlockEntity(pos) instanceof ClothCoverBlockEntity be) {
             BlockState c = be.getCovered();
             // a stored cloth cover could recurse through the shape calls below — never forward it
@@ -46,6 +46,15 @@ public class ClothCoverBlock extends HorizontalDirectionalBlock implements Entit
         }
         return null;
     }
+
+    /** Height at which things stand on it. */
+    double top(BlockState state, BlockGetter level, BlockPos pos) {
+        BlockState host = covered(level, pos);
+        return host == null ? 1 : Settle.height(host, level, pos);
+    }
+
+    /** May a doily go on top? */
+    boolean takesDoily() { return !(this instanceof ToppingBlock t) || t.isCounter(); }
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
@@ -59,16 +68,28 @@ public class ClothCoverBlock extends HorizontalDirectionalBlock implements Entit
         return c != null ? c.getCollisionShape(level, pos, ctx) : Shapes.block();
     }
 
+    /**
+     * Because the covered block is back at once, the game takes the cloth for not broken and drops
+     * nothing; so a player's break drops it here.
+     */
+    @Override
+    public void playerWillDestroy(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.player.Player player) {
+        if (!level.isClientSide && !player.isCreative() && covered(level, pos) != null)
+            Block.dropResources(state, level, pos, level.getBlockEntity(pos), player, player.getMainHandItem());
+        super.playerWillDestroy(level, pos, state, player);
+    }
+
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
         if (!state.is(newState.getBlock())) {
             // Restore the covered block whenever the cloth is destroyed to air (player break,
             // explosion, /setblock air ...). Restoring ONLY into air keeps intentional non-air
             // replacements untouched and guards against loops: the nested setBlock swaps
-            // air -> covered, so this handler never re-enters for the cloth. The cloth ITEM drop
-            // comes from the block's own loot table (survival break / explosion), exactly like
-            // every other block of the mod — popping it here as well would duplicate it.
+            // air -> covered, so this handler never re-enters for the cloth. The cloth's own
+            // item comes from its loot table (explosion) or playerWillDestroy, never from here.
             BlockState c = (!moved && newState.isAir()) ? covered(level, pos) : null;
+            if (!level.isClientSide && level.getBlockEntity(pos) instanceof ClothCoverBlockEntity be && !be.getOver().isAir())
+                Block.popResource(level, pos, new ItemStack(be.getOver().getBlock()));
             super.onRemove(state, level, pos, newState, moved);   // removes the block entity
             if (c != null) level.setBlock(pos, c, Block.UPDATE_ALL);
         } else {

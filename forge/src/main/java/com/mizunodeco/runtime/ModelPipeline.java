@@ -17,6 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -130,6 +131,7 @@ public final class ModelPipeline {
         p.connectingTables();
         p.tpSideModels();
         p.blanketOnBedModels();
+        p.glassPass();
         p.embedPass();
         p.serializeModels();
         Log.info("model pipeline: " + ok + " jobs converted, " + skipped + " skipped, "
@@ -157,6 +159,7 @@ public final class ModelPipeline {
                     JsonObject d = JsonParser.parseString(
                             new String(en.getValue(), StandardCharsets.UTF_8)).getAsJsonObject();
                     d.remove("texture_size"); // port of normalize_uv (generate_all.py:487-491)
+                    if (d.has("elements")) ModelOps.fixFaces(d.getAsJsonArray("elements"));
                     raw.put(base, d);
                 } catch (Exception e) {
                     Log.warn("JSON FAIL " + packKey + " " + base + ": " + e);
@@ -513,7 +516,14 @@ public final class ModelPipeline {
         }
 
         // ---- placement transforms (:970-1007)
-        if (xrot) ModelOps.rotateX90(elements); // :970-971 (mizuno: always false; hanana cabinet/drawer/painting)
+        if (xrot) { // :970-971 (mizuno: always false; hanana cabinet/drawer/painting)
+            ModelOps.rotateX90(elements);
+            if (mode == 2) { // hanging vines: in the middle of the cell
+                double[] b0 = ModelOps.boundsOf(elements);
+                ModelOps.shiftElements(elements, ModelOps.round4(8 - (b0[0] + b0[3]) / 2), 0,
+                        ModelOps.round4(8 - (b0[2] + b0[5]) / 2));
+            }
+        }
         if (job.xrotup && !synth) {             // stand it the OTHER way up (erstwhile d5-d7), back flushed to the wall
             ModelOps.rotateX90Up(elements);
             double[] bb2 = ModelOps.boundsOf(elements);
@@ -572,6 +582,11 @@ public final class ModelPipeline {
                 ModelOps.shiftElements(elements, exDx, exDy, exDz);
                 bx = ModelOps.boundsOf(elements);
             }
+        }
+
+        // ---- multi-cell pieces: onto the block grid (generate_all.py align_footprint)
+        if (job.shift != null && !synth) {
+            ModelOps.shiftElements(elements, job.shift[0], job.shift[1], job.shift[2]);
         }
 
         // ---- ensure a particle texture (:1000-1005)
@@ -766,6 +781,13 @@ public final class ModelPipeline {
         }
 
         out.models.put(bid, bm); // :1100
+
+        // ---- countertops: as the top pixel of a full block, and as thick as a trapdoor
+        if (hasEls && mf.toppings() != null && mf.toppings().has(bid)
+                && "counter".equals(mf.toppings().get(bid).getAsString())) {
+            out.models.put(bid + "_thin", ModelOps.counterSlab(bm, 15));
+            out.models.put(bid + "_thick", ModelOps.counterSlab(bm, 13));
+        }
 
         // ---- mirror models (:1108-1109)
         if (mf.mirrorIds.contains(bid) && hasEls) {
@@ -1696,6 +1718,81 @@ public final class ModelPipeline {
             n++;
         }
         if (n > 0) Log.info("blanket bed overlays: " + n);
+    }
+
+    // ---- glass pass -------------------------------------------------------------------------
+
+    /** tintindex of a glass face; no colour is registered for it, so it stays untinted. */
+    public static final int GLASS_TINT = 77;
+    private static final Pattern GLASS_VANILLA =
+            Pattern.compile("(glass|water_still|water_flow|slime_block|honey_block\\w*|/ice)$");
+    private final Map<String, BufferedImage> glassPngs = new HashMap<>();
+    private final Map<String, Boolean> glassFaces = new HashMap<>();
+
+    /**
+     * port of generate_all.py "which faces are really glass". renderTypeFor marks a model
+     * translucent as soon as one of its textures has a see-through pixel anywhere; shader packs
+     * draw that layer as water/glass, so whole mirrors, lamps and chairs turned into ghosts.
+     * Decide per face by the part of the texture it shows: glass faces get GLASS_TINT
+     * (FineRotatedModel draws only those translucent), a model without any becomes cutout.
+     */
+    private void glassPass() {
+        Pattern opaque = mf.raw.has("opaqueModels")
+                ? Pattern.compile(mf.raw.get("opaqueModels").getAsString()) : null;
+        int glass = 0, solid = 0;
+        for (Map.Entry<String, JsonObject> en : out.models.entrySet()) {
+            JsonObject m = en.getValue();
+            if (!"minecraft:translucent".equals(asStr(m.get("render_type")))) continue;
+            boolean any = false;
+            if (m.has("elements") && (opaque == null || !opaque.matcher(en.getKey()).find())) {
+                JsonObject tex = m.has("textures") ? m.getAsJsonObject("textures") : new JsonObject();
+                JsonArray els = m.getAsJsonArray("elements").deepCopy(); // parts may share elements
+                for (JsonElement je : els) {
+                    JsonObject faces = je.getAsJsonObject().getAsJsonObject("faces");
+                    if (faces == null) continue;
+                    for (String side : faces.keySet()) {
+                        JsonObject f = faces.getAsJsonObject(side);
+                        if (isGlassFace(f, tex)) { f.addProperty("tintindex", GLASS_TINT); any = true; }
+                    }
+                }
+                if (any) m.add("elements", els);
+            }
+            if (any) glass++;
+            else { m.addProperty("render_type", "minecraft:cutout"); solid++; }
+        }
+        glassPngs.clear();
+        glassFaces.clear();
+        Log.info("glass models: " + glass + " | see-through texture but solid model: " + solid);
+    }
+
+    private boolean isGlassFace(JsonObject face, JsonObject textures) {
+        String ref = asStr(face.get("texture"));
+        for (int i = 0; i < 8 && ref != null && ref.startsWith("#"); i++) ref = asStr(textures.get(ref.substring(1)));
+        if (ref == null || ref.startsWith("#")) return false;
+        if (ref.startsWith("minecraft:") || ref.indexOf(':') < 0) return GLASS_VANILLA.matcher(ref).find();
+        double[] uv = {0, 0, 16, 16};
+        if (face.has("uv")) for (int i = 0; i < 4; i++) uv[i] = face.getAsJsonArray("uv").get(i).getAsDouble();
+        final String r = ref;
+        return glassFaces.computeIfAbsent(ref + java.util.Arrays.toString(uv), k -> {
+            BufferedImage im = glassPngs.computeIfAbsent(r, q ->
+                    ModelOps.readPng(out.files.get("textures/" + q.substring(q.indexOf(':') + 1) + ".png")));
+            if (im == null) return false;
+            int w = im.getWidth(), h = Math.min(w, im.getHeight());  // animated strips: the first frame
+            int[] x = span(uv[0], uv[2], w), y = span(uv[1], uv[3], h);
+            int part = 0, full = 0;
+            for (int py = y[0]; py < y[1]; py++) for (int px = x[0]; px < x[1]; px++) {
+                int a = im.getRGB(px, py) >>> 24;
+                if (a > 229) full++; else if (a > 25) part++;
+            }
+            return part > 0 && part * 5 >= part + full;              // a fifth of what is visible
+        });
+    }
+
+    /** Pixel range [from, to) that a uv span (0..16) covers in a texture n pixels long. */
+    private static int[] span(double a, double b, int n) {
+        double lo = Math.min(a * n / 16.0, b * n / 16.0), hi = Math.max(a * n / 16.0, b * n / 16.0);
+        int p = Math.max(0, Math.min(n - 1, (int) Math.floor(lo + 0.01)));
+        return new int[]{p, Math.max(p + 1, Math.min(n, (int) Math.ceil(hi - 0.01)))};
     }
 
     // ---- embed pass -------------------------------------------------------------------------

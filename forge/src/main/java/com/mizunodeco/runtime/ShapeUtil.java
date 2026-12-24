@@ -96,6 +96,54 @@ public final class ShapeUtil {
         return out;
     }
 
+    /**
+     * The part of unclamped boxes that lies in the cell (cx,cy,cz), in that cell's own 0..16
+     * space: the hitbox of one part of a multi-cell piece. Same fattening and cap as elemBoxes.
+     */
+    public static float[][] cellBoxes(List<float[]> raw, int cx, int cy, int cz) {
+        float[] o = {cx * 16f, cy * 16f, cz * 16f};
+        List<float[]> out = new ArrayList<>();
+        next:
+        for (float[] b : raw) {
+            float[] c = new float[6];
+            for (int i = 0; i < 3; i++) {
+                float lo = b[i], hi = b[i + 3];
+                if (hi - lo < MIN_THICK) { float m = (lo + hi) / 2; lo = m - MIN_THICK / 2; hi = m + MIN_THICK / 2; }
+                c[i] = clamp(lo - o[i]);
+                c[i + 3] = clamp(hi - o[i]);
+                if (c[i + 3] - c[i] < 0.05f) continue next;
+            }
+            out.add(c);
+        }
+        if (out.size() > CAP) {
+            float[] bb = out.get(0).clone();
+            for (float[] b : out) for (int i = 0; i < 3; i++) {
+                bb[i] = Math.min(bb[i], b[i]);
+                bb[i + 3] = Math.max(bb[i + 3], b[i + 3]);
+            }
+            return new float[][]{bb};
+        }
+        return out.toArray(new float[0][]);
+    }
+
+    /** Every element's {x0,y0,z0,x1,y1,z1} as authored, flat sheets included, nothing clamped. */
+    public static List<float[]> allBoxes(JsonArray elements) {
+        List<float[]> out = new ArrayList<>();
+        if (elements == null) return out;
+        for (JsonElement je : elements) {
+            JsonObject e = je.getAsJsonObject();
+            JsonArray f = e.getAsJsonArray("from"), t = e.getAsJsonArray("to");
+            if (f == null || t == null) continue;
+            float[] b = new float[6];
+            for (int i = 0; i < 3; i++) {
+                b[i] = Math.min(f.get(i).getAsFloat(), t.get(i).getAsFloat());
+                b[i + 3] = Math.max(f.get(i).getAsFloat(), t.get(i).getAsFloat());
+            }
+            out.add(b);
+        }
+        return out;
+    }
+
     /** Boxes (0..16 model space) -> VoxelShape union; null/empty -> full cube. */
     public static VoxelShape union(List<float[]> boxes) {
         if (boxes == null || boxes.isEmpty()) return Shapes.block();

@@ -7,12 +7,17 @@ import com.mojang.serialization.MapCodec;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -27,7 +32,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * 0 floor, 1 flip(180), 2 ceiling, 3 bed, 4 wall-mount(face clicked wall).
  * When {@code sit} is true, right-clicking seats the player.
  */
-public class DecoBlock extends HorizontalDirectionalBlock {
+public class DecoBlock extends HorizontalDirectionalBlock implements Settle.Standing {
     public static final int FLOOR = 0, FLIP = 1, CEILING = 2, BED = 3, WALL_MOUNT = 4;
 
     /**
@@ -50,6 +55,9 @@ public class DecoBlock extends HorizontalDirectionalBlock {
     private final int mode;
     private final boolean sit;
     protected final EnumMap<Direction, VoxelShape> shapes = new EnumMap<>(Direction.class);
+    private Footprint footprint;
+    private float[] seat;
+    private boolean rests;
 
     /**
      * FACING value that makes this block's visual front point toward {@code front}. FLIP-mode
@@ -59,6 +67,32 @@ public class DecoBlock extends HorizontalDirectionalBlock {
     public Direction facingForFront(Direction front) {
         return mode == FLIP ? front : front.getOpposite();
     }
+
+    /** The way this block's front points. */
+    public Direction frontOf(BlockState state) { return facingForFront(state.getValue(FACING)); }
+
+    /** Set right after construction: the other cells of a big piece, and where one sits on a seat. */
+    void setup(Footprint footprint, float[] seat, boolean rests) {
+        this.footprint = footprint;
+        this.seat = seat;
+        this.rests = rests;
+    }
+
+    /** It has a base to stand on, so it comes down onto low tables (see {@link Settle}). */
+    @Override public boolean stands(BlockState state) { return rests; }
+
+    /** The piece itself in its own cell, for finding its tabletop. */
+    VoxelShape bodyShape(BlockState state) { return shapes.getOrDefault(state.getValue(FACING), Shapes.block()); }
+
+    /** Null for everything that fits its cell. */
+    public Footprint footprint() { return footprint; }
+
+    /** {height, distance to the backrest} in pixels, null when nobody sits here (see {@link Seat}). */
+    public float[] seat() { return seat; }
+
+    public boolean isSeat() { return sit; }
+
+    public boolean isSolid() { return solid; }
 
     public DecoBlock(Properties props, VoxelShape northShape, boolean solid, int mode, boolean sit) {
         super(props);
@@ -70,10 +104,10 @@ public class DecoBlock extends HorizontalDirectionalBlock {
         BlockState def = this.stateDefinition.any().setValue(FACING, Direction.NORTH);
         if (def.hasProperty(FINE)) def = def.setValue(FINE, 0);
         registerDefaultState(def);
-        for (Direction d : Direction.Plane.HORIZONTAL) shapes.put(d, rotate(northShape, d));
+        for (Direction d : Direction.Plane.HORIZONTAL) shapes.put(d, northShape.isEmpty() ? Shapes.block() : rotate(northShape, d));
     }
 
-    private static VoxelShape rotate(VoxelShape shape, Direction dir) {
+    static VoxelShape rotate(VoxelShape shape, Direction dir) {
         VoxelShape[] out = { Shapes.empty() };
         shape.forAllBoxes((x0, y0, z0, x1, y1, z1) -> {
             VoxelShape b;
@@ -85,7 +119,7 @@ public class DecoBlock extends HorizontalDirectionalBlock {
             }
             out[0] = Shapes.or(out[0], b);
         });
-        return out[0].isEmpty() ? Shapes.block() : out[0];
+        return out[0];
     }
 
     @Override
@@ -121,6 +155,7 @@ public class DecoBlock extends HorizontalDirectionalBlock {
      * when the click is not a rotation gesture so the caller continues with its own behaviour.
      */
     protected InteractionResult trySneakRotate(BlockState state, Level level, BlockPos pos, Player player) {
+        placeParts(level, pos, state);      // pieces from before they had parts get them on a click
         if (!canFineRotate(state)) return null;
         return sneakRotate(state, level, pos, player);
     }
@@ -146,6 +181,7 @@ public class DecoBlock extends HorizontalDirectionalBlock {
         if (!player.isShiftKeyDown()) return null;
         if (!player.getMainHandItem().isEmpty() || !player.getOffhandItem().isEmpty()) return null;
         if (!state.hasProperty(FINE)) return null;
+        if (state.getBlock() instanceof DecoBlock db && db.footprint != null) return db.turnWhole(state, level, pos);
         if (!level.isClientSide) {
             level.setBlock(pos, advanceFine(state), 3);
             level.playSound(null, pos, net.minecraft.sounds.SoundEvents.ITEM_FRAME_ROTATE_ITEM,
@@ -159,14 +195,17 @@ public class DecoBlock extends HorizontalDirectionalBlock {
         InteractionResult rot = trySneakRotate(state, level, pos, player);
         if (rot != null) return rot;
         if (!sit) return InteractionResult.PASS;
+        return sitDown(level, pos, player, Math.min(0.55, Math.max(0.30, seatHeight(state, level, pos))));
+    }
+
+    /** Seats the player {@code height} blocks above the bottom of this cell, unless it is taken. */
+    static InteractionResult sitDown(Level level, BlockPos pos, Player player, double height) {
         if (!level.isClientSide) {
-            AABB area = new AABB(pos);
-            List<SeatEntity> existing = level.getEntitiesOfClass(SeatEntity.class, area);
+            List<SeatEntity> existing = level.getEntitiesOfClass(SeatEntity.class, new AABB(pos));
             if (existing.isEmpty() && player.getVehicle() == null) {
                 SeatEntity seat = ModEntities.SEAT.get().create(level);
                 if (seat != null) {
-                    double h = Math.min(0.55, Math.max(0.30, seatHeight(state, level, pos)));
-                    seat.setPos(pos.getX() + 0.5, pos.getY() + h, pos.getZ() + 0.5);
+                    seat.setPos(pos.getX() + 0.5, pos.getY() + height, pos.getZ() + 0.5);
                     level.addFreshEntity(seat);
                     player.startRiding(seat);
                 }
@@ -178,6 +217,91 @@ public class DecoBlock extends HorizontalDirectionalBlock {
     private double seatHeight(BlockState state, Level level, BlockPos pos) {
         VoxelShape s = getShape(state, level, pos, CollisionContext.empty());
         return s.isEmpty() ? 0.4 : Math.max(0.3, s.max(Direction.Axis.Y) - 0.15);
+    }
+
+    /** A cushion in hand goes onto the seat instead of sitting down. */
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                              Player player, InteractionHand hand, BlockHitResult hit) {
+        return seat != null && CushionBlock.isCushion(stack) ? ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION
+                : super.useItemOn(stack, state, level, pos, player, hand, hit);
+    }
+
+    // ---- pieces that span several cells ------------------------------------------------------
+
+    /** May the part of the piece at {@code pos} go into this cell? */
+    private boolean partFits(Level level, BlockPos pos, BlockPos cell) {
+        BlockState there = level.getBlockState(cell);
+        if (there.canBeReplaced()) return !level.isOutsideBuildHeight(cell);
+        if (there.getBlock() instanceof ShelfTopBlock) return cell.equals(pos.above());   // our old filler
+        WideFillerBlock.Master m = there.getBlock() instanceof WideFillerBlock
+                ? WideFillerBlock.master(level, cell, there) : null;
+        return m != null && m.pos().equals(pos);
+    }
+
+    /** Are all extra cells free (and, for a new piece, is nobody standing in them)? */
+    boolean footprintFits(Level level, BlockPos pos, BlockState state, boolean fresh) {
+        if (footprint == null) return true;
+        Direction f = state.getValue(FACING);
+        for (int[] c : footprint.cells(f)) {
+            BlockPos p = pos.offset(c[0], c[1], c[2]);
+            if (!partFits(level, pos, p)) return false;
+            if (fresh && solid && !level.isUnobstructed(null, footprint.shape(f, c[0], c[1], c[2])
+                    .move(p.getX(), p.getY(), p.getZ()))) return false;
+        }
+        return true;
+    }
+
+    /** Puts the missing parts where there is room for them. */
+    void placeParts(Level level, BlockPos pos, BlockState state) {
+        if (footprint == null || level.isClientSide || state.getValue(FINE) != 0) return;
+        for (int[] c : footprint.cells(state.getValue(FACING))) {
+            BlockPos p = pos.offset(c[0], c[1], c[2]);
+            BlockState part = WideFillerBlock.at(c[0], c[1], c[2]);
+            if (level.getBlockState(p) != part && partFits(level, pos, p)) level.setBlock(p, part, 3);
+        }
+    }
+
+    /** Sneak-rotation of a big piece: a quarter turn, to the next side where all of it fits. */
+    private InteractionResult turnWhole(BlockState state, Level level, BlockPos pos) {
+        if (!level.isClientSide) {
+            BlockState next = state.setValue(FINE, 0);
+            for (int i = 0; i < 3; i++) {
+                next = next.setValue(FACING, next.getValue(FACING).getClockWise());
+                if (!footprintFits(level, pos, next, false)) continue;
+                level.setBlock(pos, next, 3);
+                removeParts(level, pos, state);
+                placeParts(level, pos, next);
+                level.playSound(null, pos, net.minecraft.sounds.SoundEvents.ITEM_FRAME_ROTATE_ITEM,
+                        net.minecraft.sounds.SoundSource.BLOCKS, 0.6F, 1.0F);
+                break;
+            }
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** Clears the parts {@code old} had, once the piece itself is gone or turned. */
+    private void removeParts(Level level, BlockPos pos, BlockState old) {
+        for (int[] c : footprint.cells(old.getValue(FACING))) {
+            BlockPos p = pos.offset(c[0], c[1], c[2]);
+            BlockState there = level.getBlockState(p);
+            if (there == WideFillerBlock.at(c[0], c[1], c[2]) && WideFillerBlock.master(level, p, there) == null)
+                level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+        }
+    }
+
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        placeParts(level, pos, state);
+    }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
+        super.onRemove(state, level, pos, newState, moved);
+        if (state.is(newState.getBlock())) return;
+        if (footprint != null) removeParts(level, pos, state);
+        if (seat != null) CushionBlock.dropFrom(level, pos.above());
     }
 
     @Override

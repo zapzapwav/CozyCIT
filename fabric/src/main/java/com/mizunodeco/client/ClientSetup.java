@@ -19,6 +19,7 @@ public final class ClientSetup implements ClientModInitializer {
         BlockEntityRenderers.register(ModBlockEntities.FRAME.get(), FrameRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.CLOTH_COVER.get(), ClothCoverRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.SHELF.get(), ShelfRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.STORAGE.get(), StorageRenderer::new);
         for (Block b : ModBlocks.ALL) BlockRenderLayerMap.INSTANCE.putBlock(b, RenderType.cutout());
         for (Block b : ModBlocks.TRANSLUCENT) BlockRenderLayerMap.INSTANCE.putBlock(b, RenderType.translucent());
         CreativeTabGui.init();   // single merged tab + left sub-category buttons
@@ -31,7 +32,8 @@ public final class ClientSetup implements ClientModInitializer {
                     if (model != null && top != null
                             && top.id().getNamespace().equals(com.mizunodeco.MizunoDeco.MODID)
                             && !"inventory".equals(top.variant())) {
-                        return new FineRotatedModel(model);
+                        return new FineRotatedModel(model, ModBlocks.TRANSLUCENT.contains(
+                                net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(top.id())));
                     }
                     return model;
                 }));

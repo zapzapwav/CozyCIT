@@ -76,7 +76,8 @@
 <li>Potted plants become a floor pot, a wall basket or a hanging basket, depending on where you place them</li>
 <li>A table leg and a wooden trapdoor make a table in one block</li>
 <li>All 150 village shop signs take iron brackets and frames</li>
-<li>Tablecloths leave the space above free for dishes</li>
+<li>Tablecloths, doilies and countertops leave the space above free for dishes</li>
+<li>Things rest right on low tables, cushions sit on chairs, and swings hang from the ceiling</li>
 </ul>
 
 <p>&nbsp;</p>
@@ -158,7 +159,7 @@
 <ul>
 <li><b>수납</b>: 서랍, 찬장, 냉장고는 27칸 인벤토리가 열립니다. 싱크대에는 양동이로 물을 채웁니다</li>
 <li><b>조명</b>: 램프와 랜턴 16종은 우클릭으로 켜고 끕니다. 줄조명은 벽, 천장, 울타리에 두를 수 있습니다</li>
-<li><b>배치</b>: 웅크리고 빈손으로 우클릭하면 22.5°씩, 16방향으로 돌아갑니다. 화분은 놓는 자리에 따라 바닥, 벽, 천장용으로 바뀝니다</li>
+<li><b>배치</b>: 웅크리고 빈손으로 우클릭하면 22.5°씩, 16방향으로 돌아갑니다. 화분은 놓는 자리에 따라 바닥, 벽, 천장용으로 바뀝니다. 식탁보, 도일리, 조리대는 위 칸을 차지하지 않습니다</li>
 <li><b>소파</b>: 나란히 놓으면 이어지고 모서리도 꺾이며, 앉을 수 있습니다</li>
 <li><b>침대</b>: 바닐라 침대에 프레임이나 담요를 씌워도 그대로 잘 수 있습니다</li>
 <li><b>서바이벌</b>: 모든 가구를 석재 절단기로 만듭니다</li>

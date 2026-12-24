@@ -18,6 +18,8 @@ import net.minecraft.world.level.block.state.BlockState;
 /** Stores the table-like block a cloth cover replaced, so it can be rendered and restored. */
 public class ClothCoverBlockEntity extends BlockEntity {
     private BlockState covered = Blocks.AIR.defaultBlockState();
+    /** A doily lying on top of the cloth or countertop. */
+    private BlockState over = Blocks.AIR.defaultBlockState();
 
     public ClothCoverBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.CLOTH_COVER.get(), pos, state);
@@ -25,8 +27,19 @@ public class ClothCoverBlockEntity extends BlockEntity {
 
     public BlockState getCovered() { return covered; }
 
+    public BlockState getOver() { return over; }
+
     public void setCovered(BlockState state) {
         this.covered = state;
+        sync();
+    }
+
+    public void setOver(BlockState state) {
+        this.over = state;
+        sync();
+    }
+
+    private void sync() {
         setChanged();
         if (level != null && !level.isClientSide) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
@@ -44,12 +57,18 @@ public class ClothCoverBlockEntity extends BlockEntity {
         covered = tag.contains("Covered")
                 ? NbtUtils.readBlockState(blocks, tag.getCompound("Covered"))
                 : Blocks.AIR.defaultBlockState();
+        over = tag.contains("Over")
+                ? NbtUtils.readBlockState(blocks, tag.getCompound("Over"))
+                : Blocks.AIR.defaultBlockState();
+        // the model's height depends on what was just read
+        if (level != null && level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 8);
     }
 
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         if (!covered.isAir()) tag.put("Covered", NbtUtils.writeBlockState(covered));
+        if (!over.isAir()) tag.put("Over", NbtUtils.writeBlockState(over));
     }
 
     @Override

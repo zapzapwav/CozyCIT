@@ -1,7 +1,5 @@
 package com.mizunodeco;
 
-import java.util.List;
-
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;
@@ -15,7 +13,6 @@ import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -33,6 +30,13 @@ public class SofaBlock extends HorizontalDirectionalBlock implements CitUseCompa
     public static final BooleanProperty RIGHT = BooleanProperty.create("right");
     public static final BooleanProperty CORNER = BooleanProperty.create("corner");
     private static final VoxelShape SHAPE = Shapes.box(0.0, 0.0, 0.0, 1.0, 0.625, 1.0);
+
+    private float[] seat;
+
+    void setup(float[] seat) { this.seat = seat; }
+
+    /** {height, distance to the backrest} in pixels, see {@link Seat}. */
+    public float[] seat() { return seat; }
 
     public SofaBlock(Properties props) {
         super(props);
@@ -106,19 +110,13 @@ public class SofaBlock extends HorizontalDirectionalBlock implements CitUseCompa
             InteractionResult rot = DecoBlock.sneakRotate(state, level, pos, player);
             if (rot != null) return rot;
         }
-        if (!level.isClientSide) {
-            AABB area = new AABB(pos);
-            List<SeatEntity> existing = level.getEntitiesOfClass(SeatEntity.class, area);
-            if (existing.isEmpty() && player.getVehicle() == null) {
-                SeatEntity seat = ModEntities.SEAT.get().create(level);
-                if (seat != null) {
-                    seat.setPos(pos.getX() + 0.5, pos.getY() + 0.4, pos.getZ() + 0.5);
-                    level.addFreshEntity(seat);
-                    player.startRiding(seat);
-                }
-            }
-        }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return DecoBlock.sitDown(level, pos, player, 0.4);
+    }
+
+    @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
+        super.onRemove(state, level, pos, newState, moved);
+        if (!state.is(newState.getBlock())) CushionBlock.dropFrom(level, pos.above());
     }
 
     @Override
@@ -130,6 +128,8 @@ public class SofaBlock extends HorizontalDirectionalBlock implements CitUseCompa
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
                                  InteractionHand hand, BlockHitResult hit) {
+        // a cushion in hand goes onto the seat instead of sitting down
+        if (seat != null && CushionBlock.isCushion(player.getItemInHand(hand))) return InteractionResult.PASS;
         return citUse(state, level, pos, player, hand, hit);
     }
 }

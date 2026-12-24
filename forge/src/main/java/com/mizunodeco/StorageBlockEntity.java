@@ -36,13 +36,79 @@ public class StorageBlockEntity extends RandomizableContainerBlockEntity {
     @Override
     public void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
+        saveToppings(tag);
         if (!this.trySaveLootTable(tag)) ContainerHelper.saveAllItems(tag, this.items);
     }
 
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
+        loadToppings(tag);
         this.items = NonNullList.withSize(this.getContainerSize(), ItemStack.EMPTY);
         if (!this.tryLoadLootTable(tag)) ContainerHelper.loadAllItems(tag, this.items);
+    }
+
+    // ---- doily and countertop lying on it (ToppingItem) ---------------------------------------
+
+    private static final BlockState NOTHING = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+    /** Bottom first; at most a countertop with a doily on it. */
+    private BlockState topping = NOTHING, over = NOTHING;
+
+    public BlockState getTopping() { return topping; }
+
+    public BlockState getOver() { return over; }
+
+    boolean canTakeTopping(BlockState t) {
+        return topping.isAir() || over.isAir() && ((ToppingBlock) topping.getBlock()).isCounter()
+                && !((ToppingBlock) t.getBlock()).isCounter();
+    }
+
+    void addTopping(BlockState t) {
+        if (topping.isAir()) topping = t;
+        else over = t.setValue(ToppingBlock.COVER, ToppingBlock.Cover.LAID);
+        syncToppings();
+    }
+
+    /** Takes the uppermost one off; AIR when there is none. */
+    BlockState takeTopping() {
+        BlockState t = over.isAir() ? topping : over;
+        if (over.isAir()) topping = NOTHING; else over = NOTHING;
+        if (!t.isAir()) syncToppings();
+        return t;
+    }
+
+    private void syncToppings() {
+        setChanged();
+        if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
+    private void saveToppings(CompoundTag tag) {
+        if (!topping.isAir()) tag.put("Topping", net.minecraft.nbt.NbtUtils.writeBlockState(topping));
+        if (!over.isAir()) tag.put("Over", net.minecraft.nbt.NbtUtils.writeBlockState(over));
+    }
+
+    private static BlockState readTopping(CompoundTag tag, String key) {
+        BlockState s = tag.contains(key) ? net.minecraft.nbt.NbtUtils.readBlockState(
+                net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup(), tag.getCompound(key)) : NOTHING;
+        return s.getBlock() instanceof ToppingBlock ? s : NOTHING;     // its pack may be gone
+    }
+
+    private void loadToppings(CompoundTag tag) {
+        topping = readTopping(tag, "Topping");
+        over = readTopping(tag, "Over");
+        if (level != null && level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 8);
+    }
+
+    /** Clients only need the toppings, the inventory stays on the server like any chest's. */
+    @Override
+    public CompoundTag getUpdateTag() {
+        CompoundTag tag = new CompoundTag();
+        saveToppings(tag);
+        return tag;
+    }
+
+    @Override
+    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }
 }

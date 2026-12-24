@@ -27,13 +27,13 @@ public class ClothCoverItem extends BlockItem {
      * Table-like: something to drape over (non-empty collision), never a block entity (chests /
      * our storages would silently swallow their contents), never another cover, and none of the
      * blocks whose onRemove has side effects a replace-and-restore would corrupt or duplicate
-     * (multi-cell screens/wides, towel racks, framed signs pop their parts on removal).
+     * (multi-cell pieces, towel racks, framed signs pop their parts on removal).
      */
-    private static boolean coverable(BlockState state, Level level, BlockPos pos) {
+    static boolean coverable(BlockState state, Level level, BlockPos pos) {
         if (state.getCollisionShape(level, pos).isEmpty() || state.hasBlockEntity()) return false;
         Block b = state.getBlock();
         return !(b instanceof ClothCoverBlock) && !(b instanceof MultiDecoBlock)
-                && !(b instanceof WideBlock) && !(b instanceof WideFillerBlock)
+                && !(b instanceof DecoBlock d && d.footprint() != null) && !(b instanceof WideFillerBlock)
                 && !(b instanceof TowelRackBlock) && !(b instanceof FramedSignBlock);
     }
 
@@ -45,19 +45,9 @@ public class ClothCoverItem extends BlockItem {
         if (!coverable(target, level, pos)) return InteractionResult.PASS;
 
         if (!level.isClientSide) {
-            // A table leg carrying a trapdoor top would pop the trapdoor item in its onRemove
-            // when replaced; the stored state keeps the top so it would ALSO come back on
-            // restore — a dupe. Silently clear the TOP first (same-block state change, no pop),
-            // while `target` still records the original state with the top intact.
-            if (target.getBlock() instanceof TableLegBlock
-                    && target.getValue(TableLegBlock.TOP) != TableLegBlock.Top.NONE) {
-                level.setBlock(pos, target.setValue(TableLegBlock.TOP, TableLegBlock.Top.NONE),
-                        Block.UPDATE_INVISIBLE | Block.UPDATE_KNOWN_SHAPE);
-            }
             BlockState cloth = getBlock().defaultBlockState()
                     .setValue(ClothCoverBlock.FACING, ctx.getHorizontalDirection());
-            level.setBlock(pos, cloth, Block.UPDATE_ALL);
-            if (level.getBlockEntity(pos) instanceof ClothCoverBlockEntity be) be.setCovered(target);
+            cover(level, pos, target, cloth);
 
             Player player = ctx.getPlayer();
             ItemStack stack = ctx.getItemInHand();
@@ -67,5 +57,20 @@ public class ClothCoverItem extends BlockItem {
                     (st.getVolume() + 1.0F) / 2.0F, st.getPitch() * 0.8F);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** Puts the cover into the cell of {@code target}, which it remembers. */
+    static void cover(Level level, BlockPos pos, BlockState target, BlockState cloth) {
+        // A table leg carrying a trapdoor top would pop the trapdoor item in its onRemove
+        // when replaced; the stored state keeps the top so it would ALSO come back on
+        // restore — a dupe. Silently clear the TOP first (same-block state change, no pop),
+        // while `target` still records the original state with the top intact.
+        if (target.getBlock() instanceof TableLegBlock
+                && target.getValue(TableLegBlock.TOP) != TableLegBlock.Top.NONE) {
+            level.setBlock(pos, target.setValue(TableLegBlock.TOP, TableLegBlock.Top.NONE),
+                    Block.UPDATE_INVISIBLE | Block.UPDATE_KNOWN_SHAPE);
+        }
+        level.setBlock(pos, cloth, Block.UPDATE_ALL);
+        if (level.getBlockEntity(pos) instanceof ClothCoverBlockEntity be) be.setCovered(target);
     }
 }

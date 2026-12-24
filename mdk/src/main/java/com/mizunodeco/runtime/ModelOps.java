@@ -580,4 +580,53 @@ public final class ModelOps {
         for (int i = 0; i < prefix.length; i++) if (a[i] != prefix[i]) return false;
         return true;
     }
+
+    /**
+     * port of generate_all.py fix_faces: cullface tags are meaningless on the items these models
+     * were made for and often wrong, so faces would vanish next to a full block; UVs past the
+     * texture's edge would show its neighbour in the atlas and are moved back inside.
+     */
+    public static void fixFaces(JsonArray elements) {
+        for (JsonElement je : elements) {
+            if (!je.isJsonObject() || !je.getAsJsonObject().has("faces")) continue;
+            for (Map.Entry<String, JsonElement> en : je.getAsJsonObject().getAsJsonObject("faces").entrySet()) {
+                if (!en.getValue().isJsonObject()) continue;
+                JsonObject f = en.getValue().getAsJsonObject();
+                f.remove("cullface");
+                if (!f.has("uv") || !f.get("uv").isJsonArray() || f.getAsJsonArray("uv").size() < 4) continue;
+                JsonArray uv = f.getAsJsonArray("uv");
+                for (int a = 0; a < 2; a++) {
+                    double p = gd(uv, a), q = gd(uv, a + 2), lo = Math.min(p, q), hi = Math.max(p, q);
+                    if (lo >= -0.001 && hi <= 16.001) continue;
+                    double size = Math.min(16.0, hi - lo), at = lo - 16.0 * Math.floor(lo / 16.0);
+                    if (at + size > 16.0) at = 16.0 - size;
+                    double end = round4(at + size);
+                    at = round4(at);
+                    sd(uv, a, p <= q ? at : end);
+                    sd(uv, a + 2, p <= q ? end : at);
+                }
+            }
+        }
+    }
+
+    /** port of generate_all.py counter_slab: the countertop as a slab from {@code bottom} to the top. */
+    public static JsonObject counterSlab(JsonObject model, int bottom) {
+        JsonObject m = model.deepCopy();
+        int h = 16 - bottom;
+        for (JsonElement je : m.getAsJsonArray("elements")) {
+            JsonObject e = je.getAsJsonObject();
+            e.add("from", arr(-0.02, bottom, -0.02));
+            e.add("to", arr(16.02, 16.12, 16.02));
+            if (!e.has("faces")) continue;
+            for (Map.Entry<String, JsonElement> en : e.getAsJsonObject("faces").entrySet()) {
+                JsonObject f = en.getValue().getAsJsonObject();
+                if (en.getKey().equals("up") || en.getKey().equals("down") || !f.has("uv")) continue;
+                JsonArray uv = f.getAsJsonArray("uv");
+                double p = gd(uv, 1), q = gd(uv, 3), lo = Math.max(0, Math.min(Math.min(p, q), 16 - h));
+                sd(uv, 1, p <= q ? lo : lo + h);
+                sd(uv, 3, p <= q ? lo + h : lo);
+            }
+        }
+        return m;
+    }
 }

@@ -15,12 +15,12 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * A {@link StorageBlockEntity} (27-slot inventory) that additionally remembers up to four guest
+ * A {@link StorageBlockEntity} (27-slot inventory) that additionally remembers up to eight guest
  * block states displayed in the shelf's compartments (see {@link ShelfBlock}). Guests are pure
  * decoration: rendered by ShelfRenderer, no block entity or ticking of their own.
  */
 public class ShelfBlockEntity extends StorageBlockEntity {
-    public static final int MAX_SLOTS = 4;
+    public static final int MAX_SLOTS = 8;
 
     private final BlockState[] guests = new BlockState[MAX_SLOTS];
 

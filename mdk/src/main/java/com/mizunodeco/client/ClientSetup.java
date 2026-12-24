@@ -26,6 +26,7 @@ public final class ClientSetup {
         event.registerBlockEntityRenderer(ModBlockEntities.FRAME.get(), FrameRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.CLOTH_COVER.get(), ClothCoverRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.SHELF.get(), ShelfRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.STORAGE.get(), StorageRenderer::new);
     }
 
     private ClientSetup() {}

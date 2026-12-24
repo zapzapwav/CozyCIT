@@ -4,9 +4,13 @@
   "package": "com.mizunodeco.mixin",
   "compatibilityLevel": "JAVA_17",
   "refmap": "mizunodeco.refmap.json",
+  "mixins": [
+    "BlockStateBaseMixin", "BlockStateCacheMixin"
+  ],
   "client": [
     "client.BlockElementDeserializerMixin",
     "client.BedRendererMixin",
+    "client.EntityPickMixin",
     "client.SpriteContentsMixin"
   ],
   "injectors": {

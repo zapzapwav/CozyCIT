@@ -3,9 +3,13 @@
   "minVersion": "0.8",
   "package": "com.mizunodeco.mixin",
   "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "BlockStateBaseMixin", "BlockStateCacheMixin"
+  ],
   "client": [
     "client.BlockElementDeserializerMixin",
     "client.BedRendererMixin",
+    "client.EntityPickMixin",
     "client.SpriteContentsMixin",
     "client.PackRepositoryMixin"
   ],

@@ -1,5 +1,7 @@
 package com.mizunodeco.client;
 
+import com.mizunodeco.Settle;
+import com.mizunodeco.ToppingBlock;
 import com.mizunodeco.ClothCoverBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 
@@ -23,5 +25,11 @@ public class ClothCoverRenderer implements BlockEntityRenderer<ClothCoverBlockEn
         if (covered.isAir() || be.getLevel() == null) return;
         Minecraft.getInstance().getBlockRenderer()
                 .renderSingleBlock(covered, pose, buffer, packedLight, packedOverlay);
+        if (be.getOver().isAir()) return;
+        pose.pushPose();
+        pose.translate(0, Settle.height(be.getBlockState(), be.getLevel(), be.getBlockPos()) + ToppingBlock.CLEAR, 0);
+        Minecraft.getInstance().getBlockRenderer()
+                .renderSingleBlock(be.getOver(), pose, buffer, packedLight, packedOverlay);
+        pose.popPose();
     }
 }

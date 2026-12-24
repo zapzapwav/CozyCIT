@@ -2757,9 +2757,7 @@
   "block.mizunodeco.breeze_hanging_plant1": "식물 걸이 화분 1",
   "block.mizunodeco.breeze_hanging_plant2": "식물 걸이 화분 2",
   "block.mizunodeco.breeze_hanging_poppy": "양귀비 걸이 화분",
-  "block.mizunodeco.breeze_lantern_white_floor": "하얀색 정원 랜턴",
-  "block.mizunodeco.breeze_lantern_white_top": "하얀색 천장 랜턴",
-  "block.mizunodeco.breeze_lantern_white_wall": "하얀색 벽 랜턴",
+  "block.mizunodeco.breeze_lantern_white_floor": "흰색 랜턴",
   "block.mizunodeco.breeze_led_lights_block": "줄조명 (블록)",
   "block.mizunodeco.breeze_led_lights_fence": "줄조명 (울타리)",
   "block.mizunodeco.breeze_led_lights_log": "줄조명 (통나무)",
@@ -3180,6 +3178,8 @@
   "item.mizunodeco.erstwhile_spruce_planks_frame": "Spruce Planks Frame",
   "item.mizunodeco.erstwhile_warped_planks_frame": "Warped Planks Frame",
   "item.mizunodeco.erstwhile_white_concrete_frame": "White Concrete Frame",
+  "block.mizunodeco.breeze_lantern_white_wall": "하얀색 벽 랜턴",
+  "block.mizunodeco.breeze_lantern_white_top": "하얀색 천장 랜턴",
   "itemGroup.mizunodeco": "Cozy CIT",
   "itemGroup.mizunodeco.mizuno": "Mizuno's 16 Craft",
   "itemGroup.mizunodeco.hanana": "Hananacraft Deco",
@@ -3193,6 +3193,8 @@
   "itemGroup.mizunodeco.granny": "Granny's Corner Deco",
   "itemGroup.mizunodeco.breeze": "Garden Breeze Deco",
   "itemGroup.mizunodeco.bay": "Bay CITs Deco",
+  "mizunodeco.hang.no_ceiling": "매달 천장이 필요해요.",
+  "mizunodeco.hang.no_room": "천장 아래로 3칸이 비어 있어야 해요.",
   "mizunodeco.nopacks.title": "[Cozy CIT] 지원되는 가구 팩을 찾지 못했습니다.",
   "mizunodeco.nopacks.hint": "지원 CIT 팩(미즈노 16 크래프트와 CIT 팩)을 resourcepacks 폴더에 넣고 게임을 다시 시작해 주세요. 팩 메뉴에서 활성화할 필요는 없습니다."
 }

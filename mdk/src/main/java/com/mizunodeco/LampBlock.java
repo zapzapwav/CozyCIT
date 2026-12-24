@@ -34,7 +34,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * FACING follows the old two-block conventions: floor form gets the player's horizontal look
  * direction, the wall form faces away from the wall (the horizontal clicked face).
  */
-public class LampBlock extends Block {
+public class LampBlock extends Block implements Settle.Standing {
     public static final EnumProperty<AttachFace> FACE = BlockStateProperties.ATTACH_FACE;
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
@@ -52,6 +52,8 @@ public class LampBlock extends Block {
         put(AttachFace.WALL, wallShape);
         put(AttachFace.CEILING, floorShape);   // unused, but the property space includes it
     }
+
+    @Override public boolean stands(BlockState state) { return state.getValue(FACE) == AttachFace.FLOOR; }
 
     private void put(AttachFace face, VoxelShape north) {
         EnumMap<Direction, VoxelShape> m = new EnumMap<>(Direction.class);

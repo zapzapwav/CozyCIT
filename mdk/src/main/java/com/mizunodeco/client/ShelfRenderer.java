@@ -80,8 +80,8 @@ public class ShelfRenderer implements BlockEntityRenderer<ShelfBlockEntity> {
 
     @Override
     public AABB getRenderBoundingBox(ShelfBlockEntity be) {
-        // guests can sit in the upper tier and half a block outside the cell
+        // guests can sit in the upper tiers and in the cell beside
         BlockPos p = be.getBlockPos();
-        return new AABB(p.getX() - 1, p.getY(), p.getZ() - 1, p.getX() + 2, p.getY() + 2, p.getZ() + 2);
+        return new AABB(p.getX() - 1, p.getY(), p.getZ() - 1, p.getX() + 2, p.getY() + 3, p.getZ() + 2);
     }
 }

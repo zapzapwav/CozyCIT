@@ -1,11 +1,12 @@
 package com.mizunodeco;
 
-import java.util.List;
-
 import com.mojang.serialization.MapCodec;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -17,7 +18,6 @@ import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -35,6 +35,13 @@ public class SofaBlock extends HorizontalDirectionalBlock {
     public static final MapCodec<SofaBlock> CODEC = simpleCodec(SofaBlock::new);
 
     private static final VoxelShape SHAPE = Shapes.box(0.0, 0.0, 0.0, 1.0, 0.625, 1.0);
+
+    private float[] seat;
+
+    void setup(float[] seat) { this.seat = seat; }
+
+    /** {height, distance to the backrest} in pixels, see {@link Seat}. */
+    public float[] seat() { return seat; }
 
     public SofaBlock(Properties props) {
         super(props);
@@ -110,19 +117,21 @@ public class SofaBlock extends HorizontalDirectionalBlock {
             InteractionResult rot = DecoBlock.sneakRotate(state, level, pos, player);
             if (rot != null) return rot;
         }
-        if (!level.isClientSide) {
-            AABB area = new AABB(pos);
-            List<SeatEntity> existing = level.getEntitiesOfClass(SeatEntity.class, area);
-            if (existing.isEmpty() && player.getVehicle() == null) {
-                SeatEntity seat = ModEntities.SEAT.get().create(level);
-                if (seat != null) {
-                    seat.setPos(pos.getX() + 0.5, pos.getY() + 0.4, pos.getZ() + 0.5);
-                    level.addFreshEntity(seat);
-                    player.startRiding(seat);
-                }
-            }
-        }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return DecoBlock.sitDown(level, pos, player, 0.4);
+    }
+
+    /** A cushion in hand goes onto the seat instead of sitting down. */
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                              Player player, InteractionHand hand, BlockHitResult hit) {
+        return seat != null && CushionBlock.isCushion(stack) ? ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION
+                : super.useItemOn(stack, state, level, pos, player, hand, hit);
+    }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
+        super.onRemove(state, level, pos, newState, moved);
+        if (!state.is(newState.getBlock())) CushionBlock.dropFrom(level, pos.above());
     }
 
     @Override

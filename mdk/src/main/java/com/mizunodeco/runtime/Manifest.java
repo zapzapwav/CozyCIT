@@ -39,6 +39,12 @@ public final class Manifest {
         public int mode, light, multi, frame, rack, toggle;
         public int pack;   // index into packs list
         public int yaw;    // fixed blockstate yaw of a turned model (hitbox turns with it)
+        public int[][] cells;  // extra cells {dx,dy,dz} a big piece fills besides its own (yaw applied)
+        public float[] seat;   // {height of the seat, distance to the backrest} in pixels
+        /** Has a base to stand on, so it comes down onto low tables. */
+        public boolean rests;
+        /** Hangs on ropes: its cell is this many below the one under the ceiling. */
+        public int drop;
     }
 
     /** One block-model conversion job (pre-merge; includes merged-away variant models). */
@@ -50,6 +56,7 @@ public final class Manifest {
         public int mode, segs;
         public double[] scale;           // life-size factor for models a frame shows enlarged
         public double tilt;              // whole-piece lean about X (braces)
+        public double[] shift;           // puts a multi-cell piece on the block grid
         public List<String> props;       // couch: the left/middle/right properties
         public double exDx, exDy, exDz;  // baked static behavior offsets (addon packs)
     }
@@ -68,6 +75,10 @@ public final class Manifest {
     public JsonObject raw;
 
     public JsonObject trestleFamilies() { return raw.getAsJsonObject("trestleFamilies"); }
+    /** Doilies and countertops: id -> "doily" | "counter". */
+    public JsonObject toppings()        { return raw.getAsJsonObject("toppings"); }
+    /** Merged-away blocks kept for old worlds: id -> {model, solid, light}. */
+    public JsonObject legacyBlocks()    { return raw.getAsJsonObject("legacyBlocks"); }
     public JsonArray clothOverlayIds()  { return raw.getAsJsonArray("clothOverlayIds"); }
     public JsonObject potFamilies()     { return raw.getAsJsonObject("potFamilies"); }
     public JsonObject lampMountFix()    { return raw.getAsJsonObject("lampMountFix"); }
@@ -90,6 +101,8 @@ public final class Manifest {
     public final Set<String> waterIds = new HashSet<>();
     public final Set<String> storageIds = new HashSet<>();
     public final List<String> tabletopWoods = new ArrayList<>();
+    /** Pillows and plush toys: they settle onto the seat below them. */
+    public final Set<String> cushionIds = new HashSet<>();
 
     public final Map<String, BlockDef> byId = new HashMap<>();
 
@@ -129,6 +142,20 @@ public final class Manifest {
                 b.toggle = o.get("toggle").getAsInt();
                 b.pack = o.has("pack") ? o.get("pack").getAsInt() : 0;
                 b.yaw = o.has("yaw") ? o.get("yaw").getAsInt() : 0;
+                b.rests = opt(o, "rests");
+                b.drop = o.has("drop") ? o.get("drop").getAsInt() : 0;
+                if (o.has("seat")) {
+                    JsonArray st = o.getAsJsonArray("seat");
+                    b.seat = new float[]{st.get(0).getAsFloat(), st.get(1).getAsFloat()};
+                }
+                if (o.has("cells")) {
+                    JsonArray ca = o.getAsJsonArray("cells");
+                    b.cells = new int[ca.size()][];
+                    for (int i = 0; i < b.cells.length; i++) {
+                        JsonArray c = ca.get(i).getAsJsonArray();
+                        b.cells[i] = new int[]{c.get(0).getAsInt(), c.get(1).getAsInt(), c.get(2).getAsInt()};
+                    }
+                }
                 m.blocks.add(b);
                 m.byId.put(b.id, b);
             }
@@ -157,6 +184,10 @@ public final class Manifest {
                     j.scale = new double[]{sc.get(0).getAsDouble(), sc.get(1).getAsDouble(), sc.get(2).getAsDouble()};
                 }
                 j.tilt = o.has("tilt") ? o.get("tilt").getAsDouble() : 0.0;
+                if (o.has("shift")) {
+                    JsonArray sh = o.getAsJsonArray("shift");
+                    j.shift = new double[]{sh.get(0).getAsDouble(), sh.get(1).getAsDouble(), sh.get(2).getAsDouble()};
+                }
                 if (o.has("props")) {
                     j.props = new ArrayList<>();
                     for (JsonElement q : o.getAsJsonArray("props")) j.props.add(q.getAsString());
@@ -170,6 +201,7 @@ public final class Manifest {
             fill(m.removedIds, root.getAsJsonArray("removedIds"));
             fill(m.waterIds, root.getAsJsonArray("waterIds"));
             fill(m.storageIds, root.getAsJsonArray("storageIds"));
+            fill(m.cushionIds, root.getAsJsonArray("cushionIds"));
             for (JsonElement je : root.getAsJsonArray("tabletopWoods")) m.tabletopWoods.add(je.getAsString());
             return m;
         } catch (Exception e) {
