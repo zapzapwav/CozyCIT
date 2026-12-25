@@ -15,6 +15,12 @@
     ],
     "client": [
       "com.mizunodeco.client.ClientSetup"
+    ],
+    "jei_mod_plugin": [
+      "com.mizunodeco.compat.JeiCompat"
+    ],
+    "emi": [
+      "com.mizunodeco.compat.EmiCompat"
     ]
   },
   "mixins": [

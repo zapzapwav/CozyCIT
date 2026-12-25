@@ -36,6 +36,8 @@ public class MizunoDeco implements ModInitializer {
         // Must run BEFORE ModBlockEntities.init(), which reads ModBlocks.FRAMES/STORAGES.
         com.mizunodeco.runtime.CitFurniture.bootstrap(
                 net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir());
+        FurnitureWorkbench.init();
+        CraftFurniturePayload.register();
         ModEntities.init();
         ModBlockEntities.init();
 
@@ -48,6 +50,8 @@ public class MizunoDeco implements ModInitializer {
                 .displayItems((params, output) -> {
                     // The tab always holds ALL items; the left sub-category buttons filter the
                     // creative menu's slot list directly (see CreativeTabGui). Guard each item.
+                    output.accept(FurnitureWorkbench.BLOCK_ITEM.get());
+                    output.accept(FurnitureWorkbench.PARTS.get());
                     for (List<Block> pk : ModBlocks.PACKS) {
                         for (Block b : pk) {
                             try { output.accept(b); } catch (Throwable ignored) {}

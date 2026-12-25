@@ -20,7 +20,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * model uses them to draw legs only at outer corners (where both adjacent sides are open), so a grid
  * of these tables becomes one big tabletop with legs only around the perimeter (Redecorate-style).
  */
-public class TableBlock extends Block {
+public class TableBlock extends Block implements Settle.Standing {
     public static final BooleanProperty NORTH = BlockStateProperties.NORTH;
     public static final BooleanProperty EAST = BlockStateProperties.EAST;
     public static final BooleanProperty SOUTH = BlockStateProperties.SOUTH;
@@ -34,6 +34,10 @@ public class TableBlock extends Block {
                 .setValue(NORTH, false).setValue(EAST, false)
                 .setValue(SOUTH, false).setValue(WEST, false));
     }
+
+    @Override public boolean stands(BlockState state) { return false; }
+
+    @Override public boolean floors(BlockState state) { return true; }
 
     private boolean conn(BlockGetter level, BlockPos pos, Direction d) {
         return level.getBlockState(pos.relative(d)).getBlock() == this;

@@ -38,6 +38,13 @@ public class TableLegBlock extends DecoBlock {
 
     public static final EnumProperty<Top> TOP = EnumProperty.create("top", Top.class);
     private static final VoxelShape TOP_SLAB = Shapes.box(0, 13 / 16.0, 0, 1, 1, 1);
+    /**
+     * The leg's shapes with a top on them. Joining shapes is slow, and the game asks for them many
+     * times per state while it starts, on Forge again whenever a server is joined.
+     */
+    private final java.util.Map<VoxelShape, VoxelShape> topped = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private VoxelShape topped(VoxelShape leg) { return topped.computeIfAbsent(leg, s -> Shapes.or(s, TOP_SLAB)); }
 
     public TableLegBlock(Properties props, VoxelShape northShape, boolean solid) {
         super(props, northShape, solid, 0, false);
@@ -48,8 +55,10 @@ public class TableLegBlock extends DecoBlock {
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         VoxelShape base = super.getShape(state, level, pos, ctx);
-        return state.getValue(TOP) == Top.NONE ? base : Shapes.or(base, TOP_SLAB);
+        return state.getValue(TOP) == Top.NONE ? base : topped(base);
     }
+
+    @Override public boolean floors(BlockState state) { return true; }
 
     @Override
     VoxelShape bodyShape(BlockState state) {
@@ -59,7 +68,7 @@ public class TableLegBlock extends DecoBlock {
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         VoxelShape base = super.getCollisionShape(state, level, pos, ctx);
-        return state.getValue(TOP) == Top.NONE ? base : Shapes.or(base, TOP_SLAB);
+        return state.getValue(TOP) == Top.NONE ? base : topped(base);
     }
 
     @Override

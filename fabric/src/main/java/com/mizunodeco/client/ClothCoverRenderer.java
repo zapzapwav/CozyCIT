@@ -23,10 +23,14 @@ public class ClothCoverRenderer implements BlockEntityRenderer<ClothCoverBlockEn
                        int packedLight, int packedOverlay) {
         BlockState covered = be.getCovered();
         if (covered.isAir() || be.getLevel() == null) return;
+        pose.pushPose();
+        pose.translate(0, Settle.sunk(be.getBlockState(), be.getLevel(), be.getBlockPos()), 0);
         Minecraft.getInstance().getBlockRenderer()
                 .renderSingleBlock(covered, pose, buffer, packedLight, packedOverlay);
-        if (be.getOver().isAir()) return;
-        pose.pushPose();
+        if (be.getOver().isAir()) {
+            pose.popPose();
+            return;
+        }
         pose.translate(0, Settle.height(be.getBlockState(), be.getLevel(), be.getBlockPos()) + ToppingBlock.CLEAR, 0);
         Minecraft.getInstance().getBlockRenderer()
                 .renderSingleBlock(be.getOver(), pose, buffer, packedLight, packedOverlay);

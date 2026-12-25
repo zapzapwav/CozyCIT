@@ -59,6 +59,7 @@ public final class CitFurniture {
         ItemModels.emit(mf, result);
         IconFit.apply(mf, result);
         ModBlocks.initRuntime(mf, result);
+        PackCovers.emit(scan, result.files);
         generated = result.files;
         Log.info("runtime conversion complete: " + generated.size() + " generated client files");
 

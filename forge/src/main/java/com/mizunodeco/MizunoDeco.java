@@ -45,6 +45,8 @@ public class MizunoDeco {
                         // The tab always holds ALL items; the left sub-category buttons filter the
                         // creative menu's slot list directly (see CreativeTabGui). Guard each item so
                         // one bad block can never truncate the rest of the tab.
+                        output.accept(FurnitureWorkbench.BLOCK_ITEM.get());
+                        output.accept(FurnitureWorkbench.PARTS.get());
                         for (int i = 0; i < ModBlocks.PACKS.length; i++) {
                             for (var b : ModBlocks.PACKS[i]) {
                                 try { output.accept(b.get()); } catch (Throwable ignored) {}
@@ -65,6 +67,9 @@ public class MizunoDeco {
         // ModBlocks.initRuntime — nothing from any pack ships in this jar).
         CitFurniture.bootstrap(FMLPaths.GAMEDIR.get());
 
+        FurnitureWorkbench.init();
+        FurnitureWorkbench.MENUS.register(modBus);
+        CraftFurniturePayload.register();
         ModBlocks.BLOCKS.register(modBus);
         ModBlocks.ITEMS.register(modBus);
         ModEntities.ENTITIES.register(modBus);

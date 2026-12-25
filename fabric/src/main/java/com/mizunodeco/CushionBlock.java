@@ -38,11 +38,12 @@ public class CushionBlock extends DecoBlock {
         if (seat == null) {
             BlockState host = level.getBlockState(below);
             double top = Settle.surface(host, level, below);
-            if (top >= 1) {
+            if (top < 1) top += Settle.sunk(host, level, below);
+            else {
                 VoxelShape s = host.getCollisionShape(level, below);
                 top = s.isEmpty() ? 1 : s.max(Direction.Axis.Y, 0.5, 0.5);
             }
-            return top > 0 && top < 1 ? new Vec3(0, top - 1, 0) : Vec3.ZERO;
+            return top > -1 && top < 1 ? new Vec3(0, top - 1, 0) : Vec3.ZERO;
         }
         // lean on the backrest; without one lie in the middle of the seat
         Direction back = seat.front().getOpposite();
@@ -54,7 +55,7 @@ public class CushionBlock extends DecoBlock {
         slide = Math.max(-0.5, Math.min(0.5, slide));
         double x = back.getStepX() * slide, z = back.getStepZ() * slide;
         double a = Math.toRadians(22.5 * seat.fine());
-        return new Vec3(x * Math.cos(a) - z * Math.sin(a), Math.min(0, seat.top() / 16 - 1),
+        return new Vec3(x * Math.cos(a) - z * Math.sin(a), Math.min(0, seat.top() / 16 - 1) + Settle.sunk(level.getBlockState(below), level, below),
                 x * Math.sin(a) + z * Math.cos(a));
     }
 

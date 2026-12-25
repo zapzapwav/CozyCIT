@@ -1,0 +1,15 @@
+{
+  "block.mizunodeco.furniture_workbench": "가구 제작대",
+  "item.mizunodeco.furniture_parts": "가구 재료",
+  "mizunodeco.workbench.search": "검색",
+  "mizunodeco.workbench.all": "모든 가구",
+  "mizunodeco.workbench.pick": "만들 가구를 골라 주세요",
+  "mizunodeco.workbench.free": "재료 없이",
+  "mizunodeco.workbench.make": "만들기",
+  "mizunodeco.workbench.make_many": "%s개 만들기",
+  "mizunodeco.workbench.parts_recipe": "작업대에서 판자 4개 + 철 조각 1개로 8개",
+  "mizunodeco.workbench.nothing": "찾는 가구가 없어요",
+  "mizunodeco.workbench.no_packs": "resourcepacks 폴더에 지원하는 CIT 팩이 없어요",
+  "mizunodeco.workbench.needs": "필요한 재료",
+  "mizunodeco.workbench.cost": "%s개 (보유 %s)"
+}

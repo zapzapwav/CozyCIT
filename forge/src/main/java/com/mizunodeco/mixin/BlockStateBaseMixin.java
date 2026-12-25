@@ -55,6 +55,12 @@ public abstract class BlockStateBaseMixin {
         if (mizunodeco$settles) cir.setReturnValue(mizunodeco$move(cir.getReturnValue(), level, pos));
     }
 
+    /** Entities look at the cells around them only for blocks that say they stick out. */
+    @Inject(method = "hasLargeCollisionShape", at = @At("HEAD"), cancellable = true)
+    private void mizunodeco$sticksOut(CallbackInfoReturnable<Boolean> cir) {
+        if (mizunodeco$settles) cir.setReturnValue(true);
+    }
+
     /** The two-argument form answers from the cache, which knows nothing of the table below. */
     @Inject(method = "getCollisionShape(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/phys/shapes/VoxelShape;",
             at = @At("HEAD"), cancellable = true)

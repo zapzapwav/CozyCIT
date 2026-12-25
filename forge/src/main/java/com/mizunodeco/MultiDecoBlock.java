@@ -21,7 +21,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** A vertically-stacked multi-block decoration (e.g. a folding screen). */
-public class MultiDecoBlock extends HorizontalDirectionalBlock {
+public class MultiDecoBlock extends HorizontalDirectionalBlock implements Settle.Standing {
     public static final IntegerProperty SEGMENT = IntegerProperty.create("segment", 0, 2);
 
     private final int segments;
@@ -34,6 +34,10 @@ public class MultiDecoBlock extends HorizontalDirectionalBlock {
         VoxelShape base = Shapes.box(0, 0, 0.375, 1, 1, 0.625);
         for (Direction d : Direction.Plane.HORIZONTAL) shapes.put(d, rotate(base, d));
     }
+
+    @Override public boolean stands(BlockState state) { return false; }
+
+    @Override public boolean floors(BlockState state) { return true; }
 
     private static VoxelShape rotate(VoxelShape shape, Direction dir) {
         VoxelShape[] out = { Shapes.empty() };

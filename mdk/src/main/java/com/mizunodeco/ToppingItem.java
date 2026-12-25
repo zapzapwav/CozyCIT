@@ -54,7 +54,7 @@ public class ToppingItem extends ClothCoverItem {
         }
         if (!coverable(host, level, pos) || b instanceof DoorBlock || b instanceof BedBlock || b instanceof PistonHeadBlock
                 || b instanceof SofaBlock || b instanceof DecoBlock d && d.isSeat()
-                || Settle.settles(b) && Settle.shapeShift(host, level, pos).y < 0) return null;
+                || Settle.onTable(host, level, pos)) return null;
         BlockState t = own.on(host, level, pos, ctx.getHorizontalDirection());
         if (t == null) return null;
         if (!level.isClientSide) cover(level, pos, host, t);

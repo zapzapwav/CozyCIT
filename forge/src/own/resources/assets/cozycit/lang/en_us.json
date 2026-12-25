@@ -1,0 +1,15 @@
+{
+  "block.mizunodeco.furniture_workbench": "Furniture Workbench",
+  "item.mizunodeco.furniture_parts": "Furniture Parts",
+  "mizunodeco.workbench.search": "Search",
+  "mizunodeco.workbench.all": "All furniture",
+  "mizunodeco.workbench.pick": "Pick a piece to make",
+  "mizunodeco.workbench.free": "Free",
+  "mizunodeco.workbench.make": "Make",
+  "mizunodeco.workbench.make_many": "Make %s",
+  "mizunodeco.workbench.parts_recipe": "Crafting table: 4 planks + 1 iron nugget makes 8",
+  "mizunodeco.workbench.nothing": "No furniture found",
+  "mizunodeco.workbench.no_packs": "No supported CIT pack in the resourcepacks folder",
+  "mizunodeco.workbench.needs": "Needs",
+  "mizunodeco.workbench.cost": "%s (have %s)"
+}

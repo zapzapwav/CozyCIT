@@ -16,5 +16,10 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build("seat"));
 
+    /** A cupboard door or drawer front that shares its cell with something else. */
+    public static final DeferredHolder<EntityType<?>, EntityType<PanelEntity>> PANEL =
+            ENTITIES.register("panel", () -> EntityType.Builder.<PanelEntity>of(PanelEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F).clientTrackingRange(10).updateInterval(Integer.MAX_VALUE).build("panel"));
+
     private ModEntities() {}
 }

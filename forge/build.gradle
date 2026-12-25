@@ -59,11 +59,23 @@ mixin {
 
 repositories {
     maven { name = 'ParchmentMC'; url = 'https://maven.parchmentmc.org' }
+    // recipe viewers: JEI and EMI. Only their APIs, only to compile against
+    exclusiveContent {
+        forRepository { maven { name = 'BlameJared'; url = 'https://maven.blamejared.com' } }
+        filter { includeGroup 'mezz.jei' }
+    }
+    exclusiveContent {
+        forRepository { maven { name = 'TerraformersMC'; url = 'https://maven.terraformersmc.com' } }
+        filter { includeGroup 'dev.emi' }
+    }
 }
 
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    // Recipe viewers are optional: an early API of each, so older releases of them work too
+    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:15.2.0.27"
+    compileOnly "dev.emi:emi-forge:1.1.0+${minecraft_version}:api"
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -72,6 +84,10 @@ tasks.withType(JavaCompile).configureEach {
 
 // The mixin refmap isn't a declared output of compileJava, so a build-cache hit would leave it out of the jar.
 tasks.named('compileJava') { outputs.cacheIf { false } }
+
+// src/own holds the files we drew ourselves (the furniture workbench): generate_all.py never
+// touches that folder, and its models do ship.
+sourceSets.main.resources { srcDir 'src/own/resources' }
 
 tasks.named('processResources', ProcessResources).configure {
     var replaceProperties = [
@@ -89,8 +105,8 @@ tasks.named('processResources', ProcessResources).configure {
     // Runtime-converter build: every pack-derived asset (block/item models, textures) is generated
     // at runtime from the player's own installed CIT pack and served from an in-memory pack —
     // nothing of any pack author's ships in the jar. Blockstates/lang/data stay: our own work.
-    exclude 'assets/mizunodeco/models/**'
-    exclude 'assets/mizunodeco/textures/**'
+    exclude { f -> !f.file.path.replace('\\', '/').contains('/src/own/') &&
+            (f.path.startsWith('assets/mizunodeco/models/') || f.path.startsWith('assets/mizunodeco/textures/')) }
 }
 
 jar {

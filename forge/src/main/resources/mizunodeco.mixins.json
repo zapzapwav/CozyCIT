@@ -10,7 +10,9 @@
   "client": [
     "client.BlockElementDeserializerMixin",
     "client.BedRendererMixin",
+    "client.CreativeScreenAccessor",
     "client.EntityPickMixin",
+    "client.RenderLayersAccessor",
     "client.SpriteContentsMixin"
   ],
   "injectors": {

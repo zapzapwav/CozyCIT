@@ -57,7 +57,7 @@ public class DecoBlock extends HorizontalDirectionalBlock implements Settle.Stan
     protected final EnumMap<Direction, VoxelShape> shapes = new EnumMap<>(Direction.class);
     private Footprint footprint;
     private float[] seat;
-    private boolean rests;
+    private boolean rests, floor;
 
     /**
      * FACING value that makes this block's visual front point toward {@code front}. FLIP-mode
@@ -72,14 +72,17 @@ public class DecoBlock extends HorizontalDirectionalBlock implements Settle.Stan
     public Direction frontOf(BlockState state) { return facingForFront(state.getValue(FACING)); }
 
     /** Set right after construction: the other cells of a big piece, and where one sits on a seat. */
-    void setup(Footprint footprint, float[] seat, boolean rests) {
+    void setup(Footprint footprint, float[] seat, boolean rests, boolean floor) {
         this.footprint = footprint;
         this.seat = seat;
         this.rests = rests;
+        this.floor = floor;
     }
 
     /** It has a base to stand on, so it comes down onto low tables (see {@link Settle}). */
     @Override public boolean stands(BlockState state) { return rests; }
+
+    @Override public boolean floors(BlockState state) { return rests || floor; }
 
     /** The piece itself in its own cell, for finding its tabletop. */
     VoxelShape bodyShape(BlockState state) { return shapes.getOrDefault(state.getValue(FACING), Shapes.block()); }
@@ -201,11 +204,12 @@ public class DecoBlock extends HorizontalDirectionalBlock implements Settle.Stan
     /** Seats the player {@code height} blocks above the bottom of this cell, unless it is taken. */
     static InteractionResult sitDown(Level level, BlockPos pos, Player player, double height) {
         if (!level.isClientSide) {
-            List<SeatEntity> existing = level.getEntitiesOfClass(SeatEntity.class, new AABB(pos));
+            double sunk = Settle.sunk(level.getBlockState(pos), level, pos);      // the chair may stand on a rug
+            List<SeatEntity> existing = level.getEntitiesOfClass(SeatEntity.class, new AABB(pos).move(0, sunk, 0));
             if (existing.isEmpty() && player.getVehicle() == null) {
                 SeatEntity seat = ModEntities.SEAT.get().create(level);
                 if (seat != null) {
-                    seat.setPos(pos.getX() + 0.5, pos.getY() + height, pos.getZ() + 0.5);
+                    seat.setPos(pos.getX() + 0.5, pos.getY() + sunk + height, pos.getZ() + 0.5);
                     level.addFreshEntity(seat);
                     player.startRiding(seat);
                 }
@@ -230,13 +234,13 @@ public class DecoBlock extends HorizontalDirectionalBlock implements Settle.Stan
     // ---- pieces that span several cells ------------------------------------------------------
 
     /** May the part of the piece at {@code pos} go into this cell? */
-    private boolean partFits(Level level, BlockPos pos, BlockPos cell) {
+    private boolean partFits(Level level, BlockPos pos, BlockPos cell, BlockState state) {
         BlockState there = level.getBlockState(cell);
         if (there.canBeReplaced()) return !level.isOutsideBuildHeight(cell);
         if (there.getBlock() instanceof ShelfTopBlock) return cell.equals(pos.above());   // our old filler
         WideFillerBlock.Master m = there.getBlock() instanceof WideFillerBlock
                 ? WideFillerBlock.master(level, cell, there) : null;
-        return m != null && m.pos().equals(pos);
+        return m != null && m.pos().equals(pos) || StorageBlock.letsIn(level, cell, state);
     }
 
     /** Are all extra cells free (and, for a new piece, is nobody standing in them)? */
@@ -245,7 +249,7 @@ public class DecoBlock extends HorizontalDirectionalBlock implements Settle.Stan
         Direction f = state.getValue(FACING);
         for (int[] c : footprint.cells(f)) {
             BlockPos p = pos.offset(c[0], c[1], c[2]);
-            if (!partFits(level, pos, p)) return false;
+            if (!partFits(level, pos, p, state)) return false;
             if (fresh && solid && !level.isUnobstructed(null, footprint.shape(f, c[0], c[1], c[2])
                     .move(p.getX(), p.getY(), p.getZ()))) return false;
         }
@@ -258,7 +262,7 @@ public class DecoBlock extends HorizontalDirectionalBlock implements Settle.Stan
         for (int[] c : footprint.cells(state.getValue(FACING))) {
             BlockPos p = pos.offset(c[0], c[1], c[2]);
             BlockState part = WideFillerBlock.at(c[0], c[1], c[2]);
-            if (level.getBlockState(p) != part && partFits(level, pos, p)) level.setBlock(p, part, 3);
+            if (level.getBlockState(p) != part && partFits(level, pos, p, state)) level.setBlock(p, part, 3);
         }
     }
 

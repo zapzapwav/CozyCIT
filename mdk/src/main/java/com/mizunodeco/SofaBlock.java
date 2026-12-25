@@ -28,7 +28,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * sofas of the same family/facing (LEFT/RIGHT = a connecting sofa is on that side), so a row of
  * sofas forms one continuous couch with arms only on the ends. Right-click to sit.
  */
-public class SofaBlock extends HorizontalDirectionalBlock {
+public class SofaBlock extends HorizontalDirectionalBlock implements Settle.Standing {
     public static final BooleanProperty LEFT = BooleanProperty.create("left");
     public static final BooleanProperty RIGHT = BooleanProperty.create("right");
     public static final BooleanProperty CORNER = BooleanProperty.create("corner");
@@ -39,6 +39,10 @@ public class SofaBlock extends HorizontalDirectionalBlock {
     private float[] seat;
 
     void setup(float[] seat) { this.seat = seat; }
+
+    @Override public boolean stands(BlockState state) { return false; }
+
+    @Override public boolean floors(BlockState state) { return true; }
 
     /** {height, distance to the backrest} in pixels, see {@link Seat}. */
     public float[] seat() { return seat; }

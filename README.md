@@ -21,13 +21,23 @@
 <table align="center" cellpadding="6">
 <tbody>
 <tr><th></th><th>What you get</th></tr>
-<tr><td><b>Real blocks</b></td><td>Place them from the creative tab like any other block. Each pack has its own sub-tab</td></tr>
-<tr><td><b>Survival</b></td><td>Every piece is cut on the stonecutter from its base vanilla item</td></tr>
+<tr><td><b>Real blocks</b></td><td>Place them from the creative tab like any other block. Each pack has its own tab with its cover on it</td></tr>
+<tr><td><b>Survival</b></td><td>Make any piece at the furniture workbench from one simple material, or cut it on the stonecutter</td></tr>
 <tr><td><b>Made to be used</b></td><td>Fridges store items, sinks hold water, lamps switch off, chairs are for sitting</td></tr>
 <tr><td><b>Your own packs</b></td><td>Everything is built from your copy when the game starts. You don't need to enable the packs</td></tr>
 <tr><td><b>Nothing hidden</b></td><td>No textures or models from any pack are inside the mod</td></tr>
 </tbody>
 </table>
+
+<p>&nbsp;</p>
+
+<p align="center"><img src="docs/media/workbench.gif" width="720" alt="A piece is picked at the furniture workbench and made from furniture parts"></p>
+<p align="center"><em>The furniture workbench: pick a piece, make it, done.</em></p>
+<ul>
+<li><b>Furniture Parts</b>: 4 planks and 1 iron nugget at a crafting table make 8. Every piece costs one</li>
+<li><b>Furniture Workbench</b>: 2 wool on top of 4 planks at a crafting table</li>
+<li>Browse by pack, or search by furniture or pack name. JEI and EMI show the recipes too</li>
+</ul>
 
 <p>&nbsp;</p>
 <p>&nbsp;</p>
@@ -43,6 +53,7 @@
 <ul>
 <li>Drawers, cabinets, cupboards and fridges open a 27-slot inventory</li>
 <li>Wall cupboards pick their handle side from where you click, so double doors line up</li>
+<li>Cupboard doors and drawer fronts leave the space in front of them free, even in an inside corner</li>
 <li>Sinks fill in three levels. Deep sinks sit inside the counter you place them on</li>
 <li>Put a frame or a blanket on a vanilla bed and you can still sleep in it</li>
 <li>Item frames go on walls, floors and ceilings</li>
@@ -77,7 +88,7 @@
 <li>A table leg and a wooden trapdoor make a table in one block</li>
 <li>All 150 village shop signs take iron brackets and frames</li>
 <li>Tablecloths, doilies and countertops leave the space above free for dishes</li>
-<li>Things rest right on low tables, cushions sit on chairs, and swings hang from the ceiling</li>
+<li>Things rest right on low tables, furniture stands on rugs, cushions sit on chairs, and swings hang from the ceiling</li>
 </ul>
 
 <p>&nbsp;</p>
@@ -157,12 +168,12 @@
 <p>설치해 둔 CIT 가구 팩을 읽어서 <b>진짜 블록</b>으로 바꿔 주는 모드입니다. 옵티파인도, 모루 개명도, 아이템 액자도 필요 없습니다.</p>
 <p>⚠️ <b>이 모드만 설치하면 아무것도 추가되지 않습니다.</b> 최소한 미즈노 팩 2종을 <code>resourcepacks</code> 폴더에 넣어야 가구가 나타납니다.</p>
 <ul>
-<li><b>수납</b>: 서랍, 찬장, 냉장고는 27칸 인벤토리가 열립니다. 싱크대에는 양동이로 물을 채웁니다</li>
+<li><b>수납</b>: 서랍, 찬장, 냉장고는 27칸 인벤토리가 열립니다. 싱크대에는 양동이로 물을 채웁니다. 벽에 붙이는 찬장 문과 서랍은 앞 칸을 막지 않습니다</li>
 <li><b>조명</b>: 램프와 랜턴 16종은 우클릭으로 켜고 끕니다. 줄조명은 벽, 천장, 울타리에 두를 수 있습니다</li>
 <li><b>배치</b>: 웅크리고 빈손으로 우클릭하면 22.5°씩, 16방향으로 돌아갑니다. 화분은 놓는 자리에 따라 바닥, 벽, 천장용으로 바뀝니다. 식탁보, 도일리, 조리대는 위 칸을 차지하지 않습니다</li>
 <li><b>소파</b>: 나란히 놓으면 이어지고 모서리도 꺾이며, 앉을 수 있습니다</li>
 <li><b>침대</b>: 바닐라 침대에 프레임이나 담요를 씌워도 그대로 잘 수 있습니다</li>
-<li><b>서바이벌</b>: 모든 가구를 석재 절단기로 만듭니다</li>
+<li><b>서바이벌</b>: 가구 제작대에서 가구 재료 하나로 원하는 가구를 만듭니다. 가구 재료는 작업대에서 판자 4개와 철 조각 1개로 8개, 가구 제작대는 양털 2개를 판자 4개 위에 놓아 만듭니다. 석재 절단기로도 만들 수 있습니다</li>
 </ul>
 <p><b>설치 방법</b></p>
 <ol>

@@ -47,6 +47,8 @@ public final class CitScanner {
         public final Map<String, String> propsByName = new LinkedHashMap<>();
         /** Path relative to {@code assets/minecraft/textures/} -> raw bytes, THIS pack only. */
         public final Map<String, byte[]> texFiles = new LinkedHashMap<>();
+        /** The pack's own cover (pack.png), or null. */
+        public byte[] cover;
     }
 
     public static final class Result {
@@ -76,6 +78,7 @@ public final class CitScanner {
         final String name;
         final Map<String, byte[]> cit = new LinkedHashMap<>();
         final Map<String, byte[]> tex = new LinkedHashMap<>();
+        byte[] cover;
         PackData(String name) { this.name = name; }
         boolean hasCit() { return !cit.isEmpty(); }
     }
@@ -144,6 +147,7 @@ public final class CitScanner {
             PackFiles pf = new PackFiles();
             pf.citFiles.putAll(pd.cit);
             pf.texFiles.putAll(pd.tex);
+            pf.cover = pd.cover;
             for (Map.Entry<String, byte[]> e : pd.cit.entrySet()) {
                 String path = e.getKey();
                 if (!path.endsWith(".properties")) continue;
@@ -229,6 +233,10 @@ public final class CitScanner {
         try (ZipFile zf = new ZipFile(zip.toFile())) {
             for (ZipEntry e : zf.stream().toList()) {
                 if (e.isDirectory()) continue;
+                if (isCover(e.getName())) {
+                    try (InputStream in = zf.getInputStream(e)) { pd.cover = readAll(in); }
+                    continue;
+                }
                 String rel = normalize(e.getName());
                 if (rel == null) continue;
                 try (InputStream in = zf.getInputStream(e)) {
@@ -246,12 +254,19 @@ public final class CitScanner {
         try (Stream<Path> walk = Files.walk(dir)) {
             for (Path p : walk.toList()) {
                 if (Files.isDirectory(p)) continue;
-                String rel = normalize(dir.relativize(p).toString().replace('\\', '/'));
+                String name = dir.relativize(p).toString().replace('\\', '/');
+                if (isCover(name)) { pd.cover = Files.readAllBytes(p); continue; }
+                String rel = normalize(name);
                 if (rel == null) continue;
                 store(pd, rel, Files.readAllBytes(p));
             }
         }
         return pd;
+    }
+
+    /** pack.png at the top of the pack, or inside the one wrapper folder some downloads have. */
+    private static boolean isCover(String name) {
+        return name.equals("pack.png") || name.endsWith("/pack.png") && name.indexOf('/') == name.lastIndexOf('/');
     }
 
     /**

@@ -9,6 +9,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -117,6 +118,12 @@ public class WideFillerBlock extends Block {
         return m == null ? ItemStack.EMPTY : new ItemStack(m.block());
     }
 
+    /** The upper half of a tall cupboard door shares its cell just like the lower one. */
+    @Override
+    protected boolean canBeReplaced(BlockState state, BlockPlaceContext ctx) {
+        return super.canBeReplaced(state, ctx) || StorageBlock.letsIn(ctx);
+    }
+
     // ---- the piece and its parts go together -------------------------------------------------
 
     @Override
@@ -137,7 +144,10 @@ public class WideFillerBlock extends Block {
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
         if (!newState.is(this)) {
             Master m = master(level, pos, state);        // blown up, or replaced by a command
-            if (m != null) level.destroyBlock(m.pos(), true);
+            if (m != null && !newState.isAir() && m.block() instanceof StorageBlock b && b.isPanel() && PanelEntity.letInNow(level, pos)) {
+                StorageBlock.makeWay(m.state(), level, m.pos(), newState);
+                level.setBlock(m.pos(), Blocks.AIR.defaultBlockState(), 3);
+            } else if (m != null) level.destroyBlock(m.pos(), true);
             CushionBlock.dropFrom(level, pos.above());
         }
         super.onRemove(state, level, pos, newState, moved);

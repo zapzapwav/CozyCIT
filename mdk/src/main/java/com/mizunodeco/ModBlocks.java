@@ -65,17 +65,21 @@ public final class ModBlocks {
         () -> new ShelfTopBlock(BlockBehaviour.Properties.of().mapColor(MapColor.NONE)
             .strength(1.2F).sound(SoundType.WOOD).noOcclusion().noLootTable()));
 
+    /** Pieces with glass in them, by id. */
+    private static final java.util.Set<String> GLASS = new java.util.HashSet<>();
+    public static boolean isGlass(String id) { return GLASS.contains(id); }
+
     /** What the block being registered needs besides its own arguments (see initRuntime). */
-    private record Extras(Footprint footprint, float[] seat, boolean cushion, boolean rests, int drop) {
-        static final Extras NONE = new Extras(null, null, false, false, 0);
+    private record Extras(Footprint footprint, float[] seat, boolean cushion, boolean rests, boolean floor, int drop) {
+        static final Extras NONE = new Extras(null, null, false, false, false, 0);
         <T extends Block> T dress(T b) {
-            if (b instanceof DecoBlock d) d.setup(footprint, seat, rests);
+            if (b instanceof DecoBlock d) d.setup(footprint, seat, rests, floor);
             else if (b instanceof SofaBlock s) s.setup(seat);
             return b;
         }
         Item item(Block b) {
             Item.Properties p = new Item.Properties();
-            return footprint != null ? new FootprintItem(b, p) : drop > 0 ? new HangItem(b, p, drop) : cushion ? new CushionItem(b, p) : new BlockItem(b, p);
+            return b instanceof StorageBlock s && s.isPanel() ? new PanelItem(b, p) : footprint != null ? new FootprintItem(b, p) : drop > 0 ? new HangItem(b, p, drop) : cushion ? new CushionItem(b, p) : new BlockItem(b, p);
         }
     }
     private static Extras extras = Extras.NONE;
@@ -475,7 +479,7 @@ public final class ModBlocks {
                         ? jsonBoxes(mf.shelfSlots().getAsJsonArray(b.id)) : new float[0][];
                 fp = new Footprint(b.cells, java.util.Arrays.asList(whole), java.util.Arrays.asList(open));
             }
-            extras = new Extras(fp, b.seat, mf.cushionIds.contains(b.id), b.rests, b.drop);
+            extras = new Extras(fp, b.seat, mf.cushionIds.contains(b.id), b.rests, b.floor, b.drop);
 
             // connecting sofas (hanana) have no converted main model of their own: the blockstate
             // picks the family's s/l/m/r/c part models (generate_all.py:1275-1299). Availability
@@ -635,6 +639,10 @@ public final class ModBlocks {
         }
         skippedPerPack.forEach((pi, n) -> Log.info("pack '" + (pi >= 0 && pi < PACK_NAMES.length ? PACK_NAMES[pi] : ("#" + pi)) + "': " + n + " blocks not available (pack not installed or models missing)"));
 
+        models.models.forEach((id, m) -> {
+            if (m.has("render_type") && "minecraft:translucent".equals(m.get("render_type").getAsString()))
+                GLASS.add(id.replaceFirst("_(top|seg0)$", ""));
+        });
         Log.info("registered " + ALL.size() + " furniture blocks from manifest");
     }
 

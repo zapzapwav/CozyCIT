@@ -65,6 +65,7 @@ public class ToppingBlock extends ClothCoverBlock implements Settle.Standing {
         double h = Settle.height(host, level, pos);
         Cover c;
         if (!counter) c = h < 1 / 16.0 ? null : Cover.LAID;
+        else if (h < 1 / 8.0) c = null;               // a rug: it goes on top as a block of its own
         else if (h >= 15.6 / 16) c = Cover.THIN;
         else if (host.getBlock() instanceof TableLegBlock || h >= 12.9 / 16) c = Cover.THICK;
         else c = Settle.surface(host, level, pos) < 1 ? Cover.LAID : null;
@@ -78,6 +79,11 @@ public class ToppingBlock extends ClothCoverBlock implements Settle.Standing {
             case THICK -> THICK_SLAB;
             default -> Shapes.empty();
         };
+    }
+
+    private static VoxelShape slab(BlockState topping, BlockGetter level, BlockPos pos) {
+        double sunk = Settle.sunk(topping, level, pos);
+        return sunk == 0 ? slab(topping) : slab(topping).move(0, sunk, 0);
     }
 
     /** Height of the surface once this form lies on a host of the given height. */
@@ -109,13 +115,13 @@ public class ToppingBlock extends ClothCoverBlock implements Settle.Standing {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-        return covers(state) ? Shapes.or(super.getShape(state, level, pos, ctx), slab(state))
+        return covers(state) ? Shapes.or(super.getShape(state, level, pos, ctx), slab(state, level, pos))
                 : shapes.getOrDefault(state.getValue(FACING), Shapes.block());
     }
 
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-        return covers(state) ? Shapes.or(super.getCollisionShape(state, level, pos, ctx), slab(state)) : Shapes.empty();
+        return covers(state) ? Shapes.or(super.getCollisionShape(state, level, pos, ctx), slab(state, level, pos)) : Shapes.empty();
     }
 
     @Override

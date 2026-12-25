@@ -169,12 +169,20 @@ public class ShelfBlock extends StorageBlock {
 
     // ---- interaction (also called by ShelfTopBlock with the shelf's own state/pos) ------------
 
+    private Vec3 clicked(Player player, BlockHitResult hit, BlockState state, Level level, BlockPos pos) {
+        Direction f = state.getValue(FACING);
+        VoxelShape all = Shapes.or(outlineShapes.getOrDefault(f, Shapes.empty()), topOutline(state).move(0, 1, 0));
+        if (footprint() != null) for (int[] c : footprint().cells(f))
+            all = Shapes.or(all, footprint().outline(f, c[0], c[1], c[2]).move(c[0], c[1], c[2]));
+        return Settle.clicked(player, hit, state, level, pos, all);
+    }
+
     /** Block item -> display it in the aimed compartment. Returns null when not handled. */
     public ItemInteractionResult tryPlaceGuest(ItemStack stack, BlockState state, Level level,
                                                BlockPos pos, Player player, BlockHitResult hit) {
         migrate(state, level, pos);
         if (!(stack.getItem() instanceof BlockItem bi)) return null;
-        int slot = slotAt(hit.getLocation(), pos, state);
+        int slot = slotAt(clicked(player, hit, state, level, pos), pos, state);
         if (slot < 0) return null;
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof ShelfBlockEntity be) {
             BlockState old = be.getGuest(slot);
@@ -197,7 +205,7 @@ public class ShelfBlock extends StorageBlock {
                                          Player player, BlockHitResult hit) {
         migrate(state, level, pos);
         if (!player.isShiftKeyDown()) return null;
-        int slot = slotAt(hit.getLocation(), pos, state);
+        int slot = slotAt(clicked(player, hit, state, level, pos), pos, state);
         if (slot < 0) return null;
         if (level.getBlockEntity(pos) instanceof ShelfBlockEntity be) {
             BlockState old = be.getGuest(slot);

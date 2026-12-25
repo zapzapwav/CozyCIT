@@ -43,6 +43,8 @@ public final class Manifest {
         public float[] seat;   // {height of the seat, distance to the backrest} in pixels
         /** Has a base to stand on, so it comes down onto low tables. */
         public boolean rests;
+        /** Comes down to the floor where a rug or carpet lies under it. */
+        public boolean floor;
         /** Hangs on ropes: its cell is this many below the one under the ceiling. */
         public int drop;
     }
@@ -143,6 +145,7 @@ public final class Manifest {
                 b.pack = o.has("pack") ? o.get("pack").getAsInt() : 0;
                 b.yaw = o.has("yaw") ? o.get("yaw").getAsInt() : 0;
                 b.rests = opt(o, "rests");
+                b.floor = opt(o, "floor");
                 b.drop = o.has("drop") ? o.get("drop").getAsInt() : 0;
                 if (o.has("seat")) {
                     JsonArray st = o.getAsJsonArray("seat");

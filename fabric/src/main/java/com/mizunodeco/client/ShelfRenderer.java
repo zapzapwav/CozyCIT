@@ -30,6 +30,7 @@ public class ShelfRenderer implements BlockEntityRenderer<ShelfBlockEntity> {
         float[][] slots = shelf.slots();
         Direction facing = be.getBlockState().getValue(ShelfBlock.FACING);
         int fine = be.getBlockState().hasProperty(ShelfBlock.FINE) ? be.getBlockState().getValue(ShelfBlock.FINE) : 0;
+        double sunk = com.mizunodeco.Settle.sunk(be.getBlockState(), be.getLevel(), be.getBlockPos());   // on a rug
         if (fine != 0) {
             // follow the shelf's fine rotation (clockwise from above = negative around +Y)
             pose.pushPose();
@@ -68,7 +69,7 @@ public class ShelfRenderer implements BlockEntityRenderer<ShelfBlockEntity> {
             }
 
             pose.pushPose();
-            pose.translate(wx, ly + 0.001f, wz);
+            pose.translate(wx, ly + 0.001f + sunk, wz);
             pose.scale(scale, scale, scale);
             pose.translate(-0.5f, 0, -0.5f);
             Minecraft.getInstance().getBlockRenderer()

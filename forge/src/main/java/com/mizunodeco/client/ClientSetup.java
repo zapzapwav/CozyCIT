@@ -30,10 +30,30 @@ public final class ClientSetup {
     @SubscribeEvent
     static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.SEAT.get(), SeatRenderer::new);
+        event.registerEntityRenderer(ModEntities.PANEL.get(), PanelRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.FRAME.get(), FrameRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.CLOTH_COVER.get(), ClothCoverRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.SHELF.get(), ShelfRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.STORAGE.get(), StorageRenderer::new);
+    }
+
+    @SubscribeEvent
+    static void onClientSetup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent event) {
+        event.enqueueWork(() -> net.minecraft.client.gui.screens.MenuScreens.register(
+                com.mizunodeco.FurnitureWorkbench.MENU.get(), FurnitureWorkbenchScreen::new));
+        event.enqueueWork(ClientSetup::registerLayers);
+    }
+
+    /**
+     * The layers our models ask for, also in the game's own list. The loader reads them from the
+     * model, but a renderer that a mod brings along (Continuity's) draws items by that list, and
+     * there glass came out as a solid white block.
+     */
+    private static void registerLayers() {
+        var layers = com.mizunodeco.mixin.client.RenderLayersAccessor.mizunodeco$layers();
+        for (var b : com.mizunodeco.ModBlocks.ALL)
+            layers.put(b.get(), com.mizunodeco.ModBlocks.isGlass(b.getId().getPath())
+                    ? net.minecraft.client.renderer.RenderType.translucent() : net.minecraft.client.renderer.RenderType.cutout());
     }
 
     private ClientSetup() {}

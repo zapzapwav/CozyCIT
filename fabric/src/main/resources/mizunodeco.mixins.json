@@ -9,6 +9,7 @@
   "client": [
     "client.BlockElementDeserializerMixin",
     "client.BedRendererMixin",
+    "client.CreativeScreenAccessor",
     "client.EntityPickMixin",
     "client.SpriteContentsMixin",
     "client.PackRepositoryMixin"

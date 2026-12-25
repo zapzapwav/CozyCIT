@@ -50,6 +50,12 @@ public class StackDrawerBlock extends StorageBlock {
     }
 
     @Override
+    VoxelShape panelShape(BlockState state) {
+        VoxelShape upper = super.panelShape(state);
+        return state.getValue(DOUBLE) ? Shapes.or(upper, lowerShapes.get(state.getValue(FACING))) : upper;
+    }
+
+    @Override
     VoxelShape bodyShape(BlockState state) {
         return state.getValue(DOUBLE) ? Shapes.block() : super.bodyShape(state);
     }
